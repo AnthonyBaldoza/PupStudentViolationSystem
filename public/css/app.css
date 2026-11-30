@@ -38,7 +38,14 @@
 body {
     background: var(--gray-50);
     color: #1c2533;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family:
+        system-ui,
+        -apple-system,
+        "Segoe UI",
+        Roboto,
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
 }
 
 /* ---------- Sidebar ---------- */
@@ -235,7 +242,11 @@ body {
     align-items: center;
     justify-content: center;
     padding: 1.5rem;
-    background: linear-gradient(160deg, var(--maroon-900) 0%, var(--maroon-700) 100%);
+    background: linear-gradient(
+        160deg,
+        var(--maroon-900) 0%,
+        var(--maroon-700) 100%
+    );
 }
 
 .login-card {
@@ -245,4 +256,77 @@ body {
     border-top: 5px solid var(--gold-500);
     border-radius: 0.9rem;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Hide / show sidebar (desktop only) ---------- */
+.sidebar-toggle {
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--maroon-700);
+    font-size: 1.2rem;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.sidebar-toggle:hover {
+    background: var(--maroon-100);
+}
+
+.sidebar-toggle:focus-visible {
+    outline: 0;
+    border-color: #b35a5a;
+    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.18);
+}
+
+/* App name in the top bar: only while the sidebar is hidden */
+.topbar-brand {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding-right: 0.9rem;
+    margin-right: 0.15rem;
+    border-right: 1px solid var(--gray-200);
+    font-weight: 700;
+    color: var(--maroon-800);
+    white-space: nowrap;
+}
+
+.topbar-brand .bi {
+    color: var(--gold-500);
+}
+
+@media (min-width: 992px) {
+    .sidebar.offcanvas-lg {
+        visibility: visible !important;
+        transition:
+            margin-left 0.25s ease,
+            visibility 0s linear 0s !important;
+    }
+
+    /* Slide the sidebar out; the page content grows into the freed space. */
+    html.sidebar-collapsed .sidebar.offcanvas-lg {
+        margin-left: calc(-1 * var(--sidebar-width));
+        visibility: hidden !important; /* also removes it from Tab order */
+        transition:
+            margin-left 0.25s ease,
+            visibility 0s linear 0.25s !important;
+    }
+
+    html.sidebar-collapsed .topbar-brand {
+        display: inline-flex;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar.offcanvas-lg,
+    html.sidebar-collapsed .sidebar.offcanvas-lg {
+        transition: none !important;
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentViolationController;
+use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\ViolationCategoryController;
 use App\Http\Controllers\ViolationReportController;
 use App\Http\Controllers\ViolationReportReviewController;
@@ -80,6 +81,14 @@ Route::middleware(['auth', EnsureUserHasRole::class . ':admin'])->group(function
     Route::get('violations', [StudentViolationController::class, 'index'])->name('violations.index');
     Route::get('violations/print', [StudentViolationController::class, 'printable'])->name('violations.print');
     Route::get('violations/export', [StudentViolationController::class, 'export'])->name('violations.export');
+
+    // Manage Officers: list officers and admins, activate/deactivate, give an officer a
+    // new temporary password. (users/{user}/photo is in the shared group above.)
+    Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::patch('users/{user}/toggle', [UserManagementController::class, 'toggle'])
+        ->whereNumber('user')->middleware('throttle:30,1')->name('users.toggle');
+    Route::post('users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])
+        ->whereNumber('user')->middleware('throttle:10,1')->name('users.reset-password');
 
     // Approve / reject a pending report, with remarks.
     Route::patch('reports/{report}/review', ViolationReportReviewController::class)
