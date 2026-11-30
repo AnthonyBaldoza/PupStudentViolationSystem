@@ -9,6 +9,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <script>
+        // Restore "sidebar hidden" before the page paints, so it never flickers.
+        try { if (localStorage.getItem('sidebar-collapsed') === '1') { document.documentElement.classList.add('sidebar-collapsed'); } } catch (e) {}
+    </script>
     @stack('styles')
 </head>
 <body>
@@ -61,6 +65,12 @@
                     <i class="bi bi-tags"></i> Violation Categories
                 </a>
             @endif
+
+            @if (auth()->user()->isAdmin() && Route::has('users.index'))
+                <a class="nav-link {{ request()->routeIs('users.index') ? 'active' : '' }}" href="{{ route('users.index') }}">
+                    <i class="bi bi-person-badge"></i> Manage Officers
+                </a>
+            @endif
         </nav>
     </aside>
 
@@ -72,6 +82,18 @@
                         data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu">
                     <i class="bi bi-list fs-5"></i>
                 </button>
+
+                {{-- Desktop: hide / show the sidebar (remembered in this browser) --}}
+                <button id="sidebarToggle" class="sidebar-toggle d-none d-lg-inline-flex" type="button"
+                        aria-controls="sidebar" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar">
+                    <i class="bi bi-layout-sidebar-inset"></i>
+                </button>
+
+                {{-- Only visible while the sidebar is hidden, so the app name is never lost --}}
+                <span class="topbar-brand">
+                    <i class="bi bi-shield-check"></i> Violation Reports
+                </span>
+
                 <h1 class="h5 mb-0 fw-semibold" style="color: var(--navy-800)">@yield('title', 'Dashboard')</h1>
             </div>
 
@@ -123,6 +145,32 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Hide / show the sidebar on desktop. On phones the sidebar is a slide-in menu instead.
+    (function () {
+        var root = document.documentElement;
+        var button = document.getElementById('sidebarToggle');
+        if (!button) { return; }
+        var icon = button.querySelector('.bi');
+
+        function sync() {
+            var hidden = root.classList.contains('sidebar-collapsed');
+            var label = hidden ? 'Show sidebar' : 'Hide sidebar';
+            button.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+            button.setAttribute('aria-label', label);
+            button.setAttribute('title', label);
+            icon.className = 'bi ' + (hidden ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset');
+        }
+
+        button.addEventListener('click', function () {
+            var hidden = root.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('sidebar-collapsed', hidden ? '1' : '0'); } catch (e) {}
+            sync();
+        });
+
+        sync();
+    })();
+</script>
 @stack('scripts')
 </body>
 </html>
