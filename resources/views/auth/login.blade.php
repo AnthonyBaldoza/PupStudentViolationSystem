@@ -5,61 +5,100 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in &middot; {{ config('app.name') }}</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/auth.css') }}" rel="stylesheet">
 </head>
-<body>
-<div class="login-wrap">
-    <div class="card login-card">
-        <div class="card-body p-4 p-sm-5">
-            <div class="text-center mb-4">
-                <div class="stat-icon mx-auto mb-3" style="width:56px;height:56px;border-radius:.8rem;display:flex;align-items:center;justify-content:center;background:var(--navy-100);color:var(--navy-700);font-size:1.7rem">
-                    <i class="bi bi-shield-check"></i>
-                </div>
-                <h1 class="h4 fw-bold mb-1" style="color: var(--navy-800)">Student Violation Reports</h1>
-                <p class="text-muted small mb-0">Student Council &middot; Sign in to continue</p>
-            </div>
+<body class="auth-body">
+<div class="auth">
+
+    <aside class="auth-aside">
+        <div class="auth-brand">
+            <span class="auth-brand-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
+            Student Council
+        </div>
+
+        <div class="auth-aside-body">
+            <h1 class="auth-headline">Student Violation Reports</h1>
+            <p class="auth-lede">Record violations once, then find and follow up on them whenever you need to.</p>
+        </div>
+
+        <div class="auth-aside-foot">For Student Council officers and advisers.</div>
+
+        <i class="bi bi-shield auth-watermark" aria-hidden="true"></i>
+    </aside>
+
+    <main class="auth-main">
+        <div class="auth-panel">
+            <h2 class="auth-title">Log in</h2>
+            <p class="auth-sub">Use your Student Council account.</p>
+
+            @if (session('status'))
+                <div class="auth-alert" role="status">{{ session('status') }}</div>
+            @endif
 
             <form method="POST" action="{{ route('login.store') }}" novalidate>
                 @csrf
 
-                <div class="mb-3">
-                    <label for="email" class="form-label">Email</label>
+                <div class="auth-field">
+                    <label for="email" class="auth-label">Email</label>
                     <input type="email" id="email" name="email" value="{{ old('email') }}"
-                           class="form-control @error('email') is-invalid @enderror"
-                           required autofocus autocomplete="username">
+                           class="auth-input @error('email') is-invalid @enderror"
+                           required autofocus autocomplete="username"
+                           @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
                     @error('email')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="auth-error" id="email-error">{{ $message }}</div>
                     @enderror
                 </div>
 
-                <div class="mb-3">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" id="password" name="password"
-                           class="form-control @error('password') is-invalid @enderror"
-                           required autocomplete="current-password">
+                <div class="auth-field">
+                    <label for="password" class="auth-label">Password</label>
+                    <div class="auth-pw">
+                        <input type="password" id="password" name="password"
+                               class="auth-input @error('password') is-invalid @enderror"
+                               required autocomplete="current-password"
+                               @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                        <button type="button" class="auth-pw-toggle" data-toggle-password="password"
+                                aria-label="Show password" aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                    </div>
                     @error('password')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="auth-error" id="password-error">{{ $message }}</div>
                     @enderror
                 </div>
 
-                <div class="form-check mb-4">
-                    <input class="form-check-input" type="checkbox" name="remember" id="remember" value="1">
-                    <label class="form-check-label" for="remember">Keep me signed in</label>
-                </div>
+                <label class="auth-check" for="remember">
+                    <input type="checkbox" name="remember" id="remember" value="1">
+                    Keep me signed in
+                </label>
 
-                <button type="submit" class="btn btn-navy w-100 py-2">Log in</button>
+                <button type="submit" class="auth-btn">Log in</button>
             </form>
 
             @if (config('registration.code'))
-                <p class="text-center small text-muted mt-4 mb-0">
+                <p class="auth-switch">
                     No account yet? <a href="{{ route('register') }}">Create one</a>
                 </p>
             @endif
         </div>
-    </div>
+    </main>
+
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var input = document.getElementById(btn.dataset.togglePassword);
+            var show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            btn.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    });
+</script>
 </body>
 </html>
