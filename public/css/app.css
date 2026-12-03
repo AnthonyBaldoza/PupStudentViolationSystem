@@ -149,6 +149,18 @@ body {
     color: var(--maroon-800);
 }
 
+/* ---------- Profile summary ---------- */
+.profile-summary-avatar {
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+}
+
+.profile-summary-details dt,
+.profile-summary-details dd {
+    margin-bottom: 0.35rem;
+}
+
 .stat-card .stat-icon {
     width: 46px;
     height: 46px;

@@ -22,15 +22,14 @@
 
         {{-- ===== Summary card ===== --}}
         <div class="col-lg-4">
-            <div class="card">
-                <div class="card-body text-center p-4">
+            <div class="card profile-summary">
+                <div class="card-body text-center p-3 p-sm-4">
                     @if ($photoUrl)
                         <img src="{{ $photoUrl }}" alt="Profile picture of {{ $user->name }}"
-                             class="rounded-circle border mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                             class="profile-summary-avatar rounded-circle border mb-3">
                     @else
-                        <div class="rounded-circle border bg-light d-inline-flex align-items-center justify-content-center text-muted mb-3"
-                             style="width: 150px; height: 150px;">
-                            <i class="bi bi-person" style="font-size: 4rem;"></i>
+                        <div class="profile-summary-avatar rounded-circle border bg-light d-inline-flex align-items-center justify-content-center text-muted mb-3">
+                            <i class="bi bi-person" style="font-size: 3rem;"></i>
                         </div>
                     @endif
 
@@ -40,7 +39,7 @@
                         <div class="small text-muted mt-2">{{ $user->position }}</div>
                     @endif
 
-                    <dl class="row text-start small mt-4 mb-0">
+                    <dl class="row text-start small mt-3 mb-0 profile-summary-details">
                         <dt class="col-5 text-muted fw-normal">Email</dt>
                         <dd class="col-7 text-break">{{ $user->email }}</dd>
 
