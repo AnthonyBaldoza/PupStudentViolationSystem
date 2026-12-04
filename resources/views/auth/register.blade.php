@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Register &middot; {{ config('app.name') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/pup-logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +17,11 @@
 
     <aside class="auth-aside">
         <div class="auth-brand">
-            <span class="auth-brand-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
-            Student Council
+            <span class="auth-brand-mark"><img src="{{ asset('images/pup-logo.png') }}" alt="PUP logo"></span>
+            <span class="auth-brand-text">
+                <small>Polytechnic University of the Philippines</small>
+                Student Council
+            </span>
         </div>
 
         <div class="auth-aside-body">
@@ -25,9 +29,11 @@
             <p class="auth-lede">Set up your account to start recording and reviewing reports.</p>
         </div>
 
-        <div class="auth-aside-foot">A registration code is required to create an account.</div>
+        <div class="auth-aside-foot">
+            A registration code is required to create an account.
+            <span class="auth-trademark">The PUP Logo is a trademark of the Polytechnic University of the Philippines.</span>
+        </div>
 
-        <i class="bi bi-shield auth-watermark" aria-hidden="true"></i>
     </aside>
 
     <main class="auth-main">
@@ -50,7 +56,7 @@
                                 <span class="auth-role-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                                 <span>
                                     <span class="auth-role-name">Student Council Officer</span>
-                                    <span class="auth-role-note">File and review reports</span>
+                                    <span class="auth-role-note">File violation reports</span>
                                 </span>
                             </label>
                         </div>
@@ -63,7 +69,7 @@
                                     <span class="auth-role-icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span>
                                     <span>
                                         <span class="auth-role-name">Admin (Teacher / Adviser)</span>
-                                        <span class="auth-role-note">Manage the system</span>
+                                        <span class="auth-role-note">Review reports and manage the system</span>
                                     </span>
                                 </label>
                             </div>
@@ -150,6 +156,7 @@
                 Already have an account? <a href="{{ route('login') }}">Log in</a>
             </p>
         </div>
+        <p class="auth-help">Need help? Please contact your Student Council adviser.</p>
     </main>
 
 </div>
