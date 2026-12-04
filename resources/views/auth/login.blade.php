@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in &middot; {{ config('app.name') }}</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/pup-logo.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +17,11 @@
 
     <aside class="auth-aside">
         <div class="auth-brand">
-            <span class="auth-brand-mark"><i class="bi bi-shield-check" aria-hidden="true"></i></span>
-            Student Council
+            <span class="auth-brand-mark"><img src="{{ asset('images/pup-logo.png') }}" alt="PUP logo"></span>
+            <span class="auth-brand-text">
+                <small>Polytechnic University of the Philippines</small>
+                Student Council
+            </span>
         </div>
 
         <div class="auth-aside-body">
@@ -25,9 +29,11 @@
             <p class="auth-lede">Record violations once, then find and follow up on them whenever you need to.</p>
         </div>
 
-        <div class="auth-aside-foot">For Student Council officers and advisers.</div>
+        <div class="auth-aside-foot">
+            For Student Council officers and advisers.
+            <span class="auth-trademark">The PUP Logo is a trademark of the Polytechnic University of the Philippines.</span>
+        </div>
 
-        <i class="bi bi-shield auth-watermark" aria-hidden="true"></i>
     </aside>
 
     <main class="auth-main">
@@ -84,6 +90,7 @@
                 </p>
             @endif
         </div>
+        <p class="auth-help">Need help? Please contact your Student Council adviser.</p>
     </main>
 
 </div>

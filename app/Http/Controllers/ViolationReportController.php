@@ -115,6 +115,8 @@ class ViolationReportController extends Controller
 
     public function update(UpdateViolationReportRequest $request, ViolationReport $report): RedirectResponse
     {
+        Gate::authorize('update', $report);
+
         $data = $request->safe()->except(['evidence', 'remove_evidence']);
         $storedEvidence = [];
 
