@@ -29,6 +29,14 @@
                             </div>
                         </dd>
 
+                        <dt class="col-sm-4 text-muted fw-normal">Reported by</dt>
+                        <dd class="col-sm-8">
+                            <span class="fw-semibold">{{ $report->reporter->name }}</span>
+                            <div class="small text-muted">
+                                {{ $report->reporter->isAdmin() ? 'Admin' : 'Student Council officer' }}@if ($report->reporter->position) · {{ $report->reporter->position }}@endif
+                            </div>
+                        </dd>
+
                         <dt class="col-sm-4 text-muted fw-normal">Violation category</dt>
                         <dd class="col-sm-8">{{ $report->category->name }}</dd>
 

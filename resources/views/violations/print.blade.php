@@ -51,7 +51,7 @@
                 <th>Full Name</th>
                 <th>Course / Year / Section</th>
                 <th class="text-center">Violations</th>
-                <th>What they were</th>
+                <th>What they were and who reported</th>
             </tr>
         </thead>
         <tbody>
@@ -63,7 +63,13 @@
                     <td>{{ $student->course }} · {{ $student->year_level }}@if ($student->section) · {{ $student->section }}@endif</td>
                     <td class="text-center fw-bold">{{ $student->violations_count }}</td>
                     <td>
-                        {{ $breakdown->get($student->id, collect())->map(fn ($b) => $b->category . ' ×' . $b->total)->implode(', ') }}
+                        @foreach ($breakdown->get($student->id, collect()) as $item)
+                            <div>
+                                <strong>{{ $item->category }}</strong>,
+                                {{ $item->incident_at->format('M d, Y') }},
+                                reported by {{ $item->reporter }}
+                            </div>
+                        @endforeach
                     </td>
                 </tr>
             @empty

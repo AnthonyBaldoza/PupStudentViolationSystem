@@ -74,12 +74,12 @@ class StudentViolationController extends Controller
 
             fputcsv($out, [
                 'Student ID', 'Full Name', 'Course', 'Year Level', 'Section',
-                'Official Violations', 'Violations',
+                'Official Violations', 'Violations (category, date, reported by)',
             ], ',', '"', '');
 
             foreach ($students as $student) {
                 $details = $breakdown->get($student->id, collect())
-                    ->map(fn ($b) => $b->category . ' x' . $b->total)
+                    ->map(fn ($b) => $b->category . ' (' . $b->incident_at->format('M d, Y') . ', by ' . $b->reporter . ')')
                     ->implode('; ');
 
                 $row = [
@@ -156,20 +156,25 @@ class StudentViolationController extends Controller
     }
 
     /**
-     * "What they were": per student, the count of approved violations per category.
+     * "What they were": per student, every approved violation with its category,
+     * incident date and the person who reported it (newest first).
      * Pass student IDs to limit it to the current page; null = everyone.
      */
     private function breakdown(array $f, ?array $studentIds = null): Collection
     {
         return $this->baseQuery($f)
             ->join('violation_categories as c', 'c.id', '=', 'r.violation_category_id')
+            ->join('users as u', 'u.id', '=', 'r.reported_by')
             ->when($studentIds !== null, fn ($q) => $q->whereIn('students.id', $studentIds))
-            ->selectRaw('students.id as student_id, c.name as category, count(r.id) as total')
-            ->groupBy('students.id', 'c.id', 'c.name')
-            ->orderByDesc('total')
-            ->orderBy('c.name')
+            ->selectRaw('students.id as student_id, r.id as report_id, c.name as category, r.incident_at, u.name as reporter')
+            ->orderByDesc('r.incident_at')
             ->toBase()
             ->get()
+            ->map(function ($row) {
+                $row->incident_at = Carbon::parse($row->incident_at);
+
+                return $row;
+            })
             ->groupBy('student_id');
     }
 

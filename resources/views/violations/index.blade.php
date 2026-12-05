@@ -83,7 +83,7 @@
                         <th>Student</th>
                         <th>Course / Year / Section</th>
                         <th class="text-center">Violations</th>
-                        <th>What they were</th>
+                        <th>What they were and who reported</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -110,7 +110,12 @@
                             </td>
                             <td>
                                 @foreach ($breakdown->get($student->id, collect()) as $item)
-                                    <span class="badge bg-light text-dark border me-1 mb-1">{{ $item->category }} ×{{ $item->total }}</span>
+                                    <div class="small {{ $loop->last ? '' : 'mb-2' }}">
+                                        <a href="{{ route('reports.show', $item->report_id) }}" class="fw-semibold text-decoration-none">{{ $item->category }}</a>
+                                        <div class="text-muted">
+                                            {{ $item->incident_at->format('M d, Y') }} &middot; reported by {{ $item->reporter }}
+                                        </div>
+                                    </div>
                                 @endforeach
                             </td>
                         </tr>
