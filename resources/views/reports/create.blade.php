@@ -3,7 +3,7 @@
 @section('title', 'New Violation Report')
 
 @section('content')
-    <div class="card" style="max-width: 860px">
+    <div class="card">
         <div class="card-header">Report Details</div>
         <div class="card-body p-4">
 
@@ -17,6 +17,8 @@
             <form method="POST" action="{{ route('reports.store') }}" enctype="multipart/form-data" novalidate>
                 @csrf
 
+                <div class="row g-4">
+                <div class="col-xl-6">
                 {{-- ===== Student picker (logic in public/js/student-picker.js) ===== --}}
                 <div class="mb-3" id="student-picker" data-search-url="{{ route('students.search') }}">
                     <label for="student-search" class="form-label">Student <span class="text-danger">*</span></label>
@@ -89,9 +91,14 @@
                         @enderror
                     </div>
 
+                </div>
+                </div>
+
+                <div class="col-xl-6">
+                <div class="row g-3">
                     <div class="col-12">
                         <label for="description" class="form-label">Description of the incident <span class="text-danger">*</span></label>
-                        <textarea id="description" name="description" rows="5" maxlength="5000"
+                        <textarea id="description" name="description" rows="8" maxlength="5000"
                                   class="form-control @error('description') is-invalid @enderror"
                                   placeholder="Describe what happened, who was involved, and any other relevant details." required>{{ old('description') }}</textarea>
                         @error('description')
@@ -109,6 +116,8 @@
                             <div class="form-text">JPG, PNG or PDF, up to 5 files and 5 MB each. Only the Admin and you can open them.</div>
                         @enderror
                     </div>
+                </div>
+                </div>
                 </div>
 
                 <div class="d-flex gap-2 mt-4">
