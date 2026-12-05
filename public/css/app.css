@@ -1,10 +1,12 @@
 /* ==========================================================================
-   Student Violation Reporting System - theme
-   Maroon + gold palette, #F4F6F9 page background.
-
-   NOTE: the old names --navy-* and .btn-navy are kept as aliases so the
-   existing Blade views keep working without edits. They now point to maroon.
+   Student Violation Reporting System
+   Maroon + gold, page background #F4F6F9.
+   Type: Public Sans (text, forms, tables) + Source Serif 4 (page titles, figures).
+   The old --navy-* names and .btn-navy are kept as aliases so every existing
+   view keeps working.
    ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap");
 
 :root {
     /* Maroon */
@@ -12,15 +14,36 @@
     --maroon-800: #6b0f14;
     --maroon-700: #800000;
     --maroon-100: #f6e6e6;
+    --maroon-50: #fbf5f5;
 
     /* Gold */
     --gold-500: #f5b800;
     --gold-400: #ffc72c;
 
     /* Neutrals */
+    --page: #f4f6f9;
+    --ink: #1c2533;
+    --muted: #5b6676;
+    --line: #e2e6ec;
     --gray-50: #f4f6f9;
     --gray-200: #e2e6ec;
     --gray-600: #5b6676;
+
+    /* Review status (text + tint; every status also has an icon) */
+    --pending-fg: #8a5a00;
+    --pending-bg: #fdf1cf;
+    --pending-dot: #e0a100;
+    --approved-fg: #14633b;
+    --approved-bg: #dff3e7;
+    --approved-dot: #1f9254;
+    --rejected-fg: #a3201a;
+    --rejected-bg: #fde7e5;
+    --rejected-dot: #c8372d;
+
+    --font-body:
+        "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+        sans-serif;
+    --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
 
     --sidebar-width: 260px;
 
@@ -30,22 +53,29 @@
     --navy-700: var(--maroon-700);
     --navy-100: var(--maroon-100);
 
-    /* Bootstrap link colors -> maroon */
+    /* Bootstrap */
+    --bs-body-font-family: var(--font-body);
+    --bs-body-font-size: 0.9375rem;
+    --bs-body-color: var(--ink);
+    --bs-border-color: var(--line);
+    --bs-border-radius: 0.5rem;
     --bs-link-color-rgb: 128, 0, 0;
     --bs-link-hover-color-rgb: 77, 11, 15;
 }
 
 body {
-    background: var(--gray-50);
-    color: #1c2533;
-    font-family:
-        system-ui,
-        -apple-system,
-        "Segoe UI",
-        Roboto,
-        "Helvetica Neue",
-        Arial,
-        sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+.table td,
+.table th,
+.stat-value,
+.ledger-figure,
+.rank-count {
+    font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Sidebar ---------- */
@@ -60,8 +90,7 @@ body {
 
 /*
  * Bootstrap's .offcanvas-lg forces a transparent background, width:auto and
- * height:auto on screens >= 992px (that is what made the sidebar look white).
- * Override it here with a more specific selector.
+ * height:auto on screens >= 992px. Override it with a more specific selector.
  */
 @media (min-width: 992px) {
     .sidebar.offcanvas-lg {
@@ -76,8 +105,15 @@ body {
 }
 
 .sidebar .brand {
-    padding: 1.25rem 1.25rem 1rem;
+    padding: 1.35rem 1.35rem 1.15rem;
     border-bottom: 3px solid var(--gold-500);
+}
+
+.sidebar .brand-name {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.2;
 }
 
 .sidebar .brand .bi {
@@ -85,30 +121,45 @@ body {
 }
 
 .sidebar .brand small {
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.72);
 }
 
 .sidebar .nav-link {
-    color: rgba(255, 255, 255, 0.82);
+    color: rgba(255, 255, 255, 0.8);
     border-radius: 0.5rem;
-    padding: 0.6rem 0.85rem;
+    padding: 0.55rem 0.8rem;
     margin-bottom: 0.15rem;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.7rem;
+    font-weight: 500;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.sidebar .nav-link .bi {
+    width: 1.15rem;
+    text-align: center;
+    font-size: 1.05rem;
 }
 
 .sidebar .nav-link:hover,
-.sidebar .nav-link:focus {
+.sidebar .nav-link:focus-visible {
     color: #fff;
-    background: var(--maroon-800);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar .nav-link:focus-visible {
+    outline: 2px solid var(--gold-400);
+    outline-offset: -2px;
 }
 
 .sidebar .nav-link.active {
     color: #fff;
     font-weight: 600;
-    background: var(--maroon-700);
-    box-shadow: inset 4px 0 0 var(--gold-400);
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 3px 0 0 var(--gold-400);
 }
 
 .sidebar .nav-link.active .bi {
@@ -116,76 +167,289 @@ body {
 }
 
 .sidebar .nav-heading {
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: 600;
     color: var(--gold-400);
-    opacity: 0.85;
-    padding: 1rem 0.85rem 0.35rem;
+    opacity: 0.9;
+    padding: 1.25rem 0.8rem 0.4rem;
 }
 
-/* ---------- Top bar ---------- */
+/* Number of reports waiting for review (admin) */
+.nav-count {
+    margin-left: auto;
+    min-width: 1.45rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: var(--gold-400);
+    color: var(--maroon-900);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+}
+
+/* ---------- Top bar + page header ---------- */
 .topbar {
     background: #fff;
-    border-bottom: 1px solid var(--gray-200);
-    padding: 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+    padding: 0.6rem 1.5rem;
+    min-height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
 }
 
 .main-content {
-    padding: 1.5rem;
+    padding: 1.75rem 2rem 3rem;
+}
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-title {
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--maroon-900);
+    margin: 0;
+}
+
+.page-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+}
+
+@media (max-width: 575.98px) {
+    .main-content {
+        padding: 1.25rem 1rem 2.5rem;
+    }
+    .page-title {
+        font-size: 1.5rem;
+    }
+    .topbar {
+        padding: 0.6rem 1rem;
+    }
 }
 
 /* ---------- Cards ---------- */
 .card {
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--line);
     border-radius: 0.75rem;
-    box-shadow: 0 1px 2px rgba(77, 11, 15, 0.05);
+    box-shadow: none;
+    background: #fff;
 }
 
 .card-header {
-    background: #fff;
-    border-bottom: 1px solid var(--gray-200);
+    background: transparent;
+    border-bottom: 1px solid var(--line);
+    padding: 0.9rem 1.25rem;
     font-weight: 600;
-    color: var(--maroon-800);
+    color: var(--ink);
 }
 
-/* ---------- Profile summary ---------- */
-.profile-summary-avatar {
-    width: 112px;
-    height: 112px;
-    object-fit: cover;
+.card-footer {
+    border-top: 1px solid var(--line);
 }
 
-.profile-summary-details dt,
-.profile-summary-details dd {
-    margin-bottom: 0.35rem;
+/* ---------- Dashboard: status ledger ---------- */
+.ledger {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    overflow: hidden;
 }
 
-.stat-card .stat-icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 0.65rem;
+.ledger-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.ledger-item {
+    display: block;
+    padding: 1.1rem 1.4rem 1rem;
+    border-right: 1px solid var(--line);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+}
+
+.ledger-item:last-child {
+    border-right: 0;
+}
+a.ledger-item:hover {
+    background: var(--maroon-50);
+    color: inherit;
+}
+a.ledger-item:focus-visible {
+    outline: 2px solid var(--maroon-700);
+    outline-offset: -3px;
+}
+
+.ledger-label {
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 1.3rem;
-    background: var(--maroon-100);
+    gap: 0.45rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.ledger-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.ledger-figure {
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    font-weight: 600;
+    line-height: 1.15;
+    margin-top: 0.15rem;
+}
+
+.ledger-item.is-urgent .ledger-figure {
     color: var(--maroon-700);
 }
 
-.stat-card .stat-value {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: var(--maroon-800);
-    line-height: 1.1;
+.ledger-bar {
+    display: flex;
+    height: 6px;
+    background: #eceff3;
 }
 
-.stat-card .stat-label {
-    color: var(--gray-600);
-    font-size: 0.85rem;
+.ledger-bar span {
+    display: block;
+    height: 100%;
+}
+.seg-pending {
+    background: var(--pending-dot);
+}
+.seg-approved {
+    background: var(--approved-dot);
+}
+.seg-rejected {
+    background: var(--rejected-dot);
+}
+
+@media (max-width: 767.98px) {
+    .ledger-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .ledger-item:nth-child(2) {
+        border-right: 0;
+    }
+    .ledger-item:nth-child(-n + 2) {
+        border-bottom: 1px solid var(--line);
+    }
+}
+
+/* ---------- Dashboard: rankings ---------- */
+.rank-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.rank-list li {
+    padding: 0.7rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.rank-list li:last-child {
+    border-bottom: 0;
+}
+
+.rank-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.rank-count {
+    font-weight: 700;
+    color: var(--maroon-800);
+}
+
+.meter {
+    height: 6px;
+    margin-top: 0.4rem;
+    border-radius: 999px;
+    background: #eceff3;
+    overflow: hidden;
+}
+
+.meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--maroon-700);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 2.75rem 1.5rem;
+    color: var(--muted);
+}
+
+.empty-state .bi {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 1.9rem;
+    color: var(--approved-dot);
+}
+
+.empty-state strong {
+    display: block;
+    color: var(--ink);
+}
+
+/* ---------- Status pills ---------- */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.65rem 0.2rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.status-pending {
+    background: var(--pending-bg);
+    color: var(--pending-fg);
+}
+.status-approved {
+    background: var(--approved-bg);
+    color: var(--approved-fg);
+}
+.status-rejected {
+    background: var(--rejected-bg);
+    color: var(--rejected-fg);
+}
+.status-unknown {
+    background: #eceff3;
+    color: var(--muted);
 }
 
 /* ---------- Buttons ---------- */
+.btn {
+    --bs-btn-border-radius: 0.5rem;
+    font-weight: 500;
+}
+
 .btn-navy {
     --bs-btn-color: #fff;
     --bs-btn-bg: var(--maroon-700);
@@ -200,22 +464,38 @@ body {
 }
 
 .btn-outline-secondary {
+    --bs-btn-color: #3b4656;
+    --bs-btn-border-color: #cdd3dc;
+    --bs-btn-hover-color: #fff;
     --bs-btn-hover-bg: var(--maroon-700);
     --bs-btn-hover-border-color: var(--maroon-700);
     --bs-btn-active-bg: var(--maroon-800);
     --bs-btn-active-border-color: var(--maroon-800);
+    --bs-btn-focus-shadow-rgb: 128, 0, 0;
 }
 
 /* ---------- Forms ---------- */
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #3b4656;
+}
+
+.form-control,
+.form-select {
+    border-color: #cdd3dc;
+    border-radius: 0.5rem;
+}
+
 .form-control:focus,
 .form-select:focus {
     border-color: #b35a5a;
-    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.18);
+    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.16);
 }
 
 .form-check-input:focus {
     border-color: #b35a5a;
-    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.18);
+    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.16);
 }
 
 .form-check-input:checked {
@@ -224,50 +504,54 @@ body {
 }
 
 /* ---------- Tables ---------- */
+.table {
+    --bs-table-hover-bg: var(--maroon-50);
+    --bs-table-bg: transparent;
+}
+
 .table > :not(caption) > * > * {
-    padding: 0.75rem 1rem;
+    padding: 0.8rem 1.1rem;
 }
 
 .table thead th {
-    background: var(--gray-50);
-    color: var(--gray-600);
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid var(--gray-200);
+    background: #fafbfc;
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--line);
 }
 
-/* ---------- Pagination ---------- */
+.table > tbody > tr:last-child > * {
+    border-bottom-width: 0;
+}
+
+.table-responsive > .table {
+    margin-bottom: 0;
+}
+
+/* ---------- Tabs / pills, alerts, modals ---------- */
+.nav-pills .nav-link {
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.alert {
+    border-radius: 0.65rem;
+}
+.modal-content {
+    border: 0;
+    border-radius: 0.9rem;
+}
+
 .pagination {
     --bs-pagination-color: var(--maroon-700);
     --bs-pagination-hover-color: var(--maroon-900);
     --bs-pagination-focus-color: var(--maroon-900);
-    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.18);
+    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.16);
     --bs-pagination-active-bg: var(--maroon-700);
     --bs-pagination-active-border-color: var(--maroon-700);
-}
-
-/* ---------- Login / register pages ---------- */
-.login-wrap {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
-    background: linear-gradient(
-        160deg,
-        var(--maroon-900) 0%,
-        var(--maroon-700) 100%
-    );
-}
-
-.login-card {
-    width: 100%;
-    max-width: 410px;
-    border: 0;
-    border-top: 5px solid var(--gold-500);
-    border-radius: 0.9rem;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
 }
 
 /* ---------- Hide / show sidebar (desktop only) ---------- */
@@ -294,7 +578,7 @@ body {
 .sidebar-toggle:focus-visible {
     outline: 0;
     border-color: #b35a5a;
-    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.18);
+    box-shadow: 0 0 0 0.25rem rgba(128, 0, 0, 0.16);
 }
 
 /* App name in the top bar: only while the sidebar is hidden */
@@ -304,8 +588,9 @@ body {
     gap: 0.4rem;
     padding-right: 0.9rem;
     margin-right: 0.15rem;
-    border-right: 1px solid var(--gray-200);
-    font-weight: 700;
+    border-right: 1px solid var(--line);
+    font-family: var(--font-display);
+    font-weight: 600;
     color: var(--maroon-800);
     white-space: nowrap;
 }
@@ -325,7 +610,7 @@ body {
     /* Slide the sidebar out; the page content grows into the freed space. */
     html.sidebar-collapsed .sidebar.offcanvas-lg {
         margin-left: calc(-1 * var(--sidebar-width));
-        visibility: hidden !important; /* also removes it from Tab order */
+        visibility: hidden !important;
         transition:
             margin-left 0.25s ease,
             visibility 0s linear 0.25s !important;
@@ -338,7 +623,55 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
     .sidebar.offcanvas-lg,
-    html.sidebar-collapsed .sidebar.offcanvas-lg {
+    html.sidebar-collapsed .sidebar.offcanvas-lg,
+    .sidebar .nav-link,
+    .ledger-item {
         transition: none !important;
+    }
+}
+
+/* ---------- Stat tiles (student profile) ---------- */
+.stat-card .stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    background: var(--maroon-100);
+    color: var(--maroon-700);
+}
+
+.stat-card .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--maroon-800);
+    line-height: 1.1;
+}
+
+.stat-card .stat-label {
+    color: var(--gray-600);
+    font-size: 0.85rem;
+}
+
+/* ---------- Profile summary ---------- */
+.profile-summary-avatar {
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+}
+
+.profile-summary-details dt,
+.profile-summary-details dd {
+    margin-bottom: 0.35rem;
+}
+
+/* ---------- Printing: only the page content ---------- */
+@media print {
+    .sidebar,
+    .topbar,
+    .page-header {
+        display: none !important;
     }
 }

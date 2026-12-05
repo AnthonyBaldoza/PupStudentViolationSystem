@@ -16,66 +16,87 @@
     @stack('styles')
 </head>
 <body>
+@php
+    $me = auth()->user();
+    // Admin only: how many reports are waiting for a decision (one small count query per page).
+    $pendingCount = $me->isAdmin() ? \App\Models\ViolationReport::pending()->count() : 0;
+@endphp
 <div class="d-flex">
 
     {{-- ===== Sidebar (becomes a slide-in menu on phones/tablets) ===== --}}
     <aside id="sidebar" class="sidebar offcanvas-lg offcanvas-start d-flex flex-column" tabindex="-1">
         <div class="brand d-flex justify-content-between align-items-start">
             <div>
-                <div class="fw-bold fs-6"><i class="bi bi-shield-check me-1"></i> Violation Reports</div>
+                <div class="brand-name"><i class="bi bi-shield-check me-1"></i> Violation Reports</div>
                 <small>Student Council</small>
             </div>
             <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>
         </div>
 
-        <nav class="nav flex-column p-3 flex-grow-1 overflow-auto">
+        <nav class="nav flex-column p-3 flex-grow-1 overflow-auto" aria-label="Main">
             <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                 <i class="bi bi-speedometer2"></i> Dashboard
             </a>
 
-            {{-- Links appear automatically as each module is added in later steps --}}
-            @if (Route::has('students.index'))
-                <a class="nav-link {{ request()->routeIs('students.*') ? 'active' : '' }}" href="{{ route('students.index') }}">
-                    <i class="bi bi-people"></i> Students
-                </a>
-            @endif
+            @if ($me->isAdmin())
+                {{-- Admin: reports first, because that is where decisions are waiting --}}
+                @if (Route::has('reports.index'))
+                    <a class="nav-link {{ request()->routeIs('reports.index', 'reports.show') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+                        <i class="bi bi-journal-text"></i> All Reports
+                        @if ($pendingCount > 0)
+                            <span class="nav-count" title="{{ $pendingCount }} waiting for review">{{ $pendingCount > 99 ? '99+' : $pendingCount }}</span>
+                        @endif
+                    </a>
+                @endif
 
-            @if (Route::has('reports.create') && auth()->user()->isOfficer())
-                <a class="nav-link {{ request()->routeIs('reports.create') ? 'active' : '' }}" href="{{ route('reports.create') }}">
-                    <i class="bi bi-plus-circle"></i> New Report
-                </a>
-            @endif
+                @if (Route::has('students.index'))
+                    <a class="nav-link {{ request()->routeIs('students.*') ? 'active' : '' }}" href="{{ route('students.index') }}">
+                        <i class="bi bi-people"></i> Students
+                    </a>
+                @endif
 
-            @if (Route::has('reports.index'))
-                <a class="nav-link {{ request()->routeIs('reports.index', 'reports.show') ? 'active' : '' }}" href="{{ route('reports.index') }}">
-                    <i class="bi bi-journal-text"></i>
-                    {{ auth()->user()->isAdmin() ? 'All Reports' : 'My Reports' }}
-                </a>
-            @endif
+                @if (Route::has('violations.index'))
+                    <a class="nav-link {{ request()->routeIs('violations.*') ? 'active' : '' }}" href="{{ route('violations.index') }}">
+                        <i class="bi bi-clipboard-data"></i> Student Violations
+                    </a>
+                @endif
 
-            @if (auth()->user()->isAdmin() && Route::has('violations.index'))
-                <a class="nav-link {{ request()->routeIs('violations.*') ? 'active' : '' }}" href="{{ route('violations.index') }}">
-                    <i class="bi bi-clipboard-data"></i> Student Violations
-                </a>
-            @endif
+                @if (Route::has('categories.index'))
+                    <div class="nav-heading">Administration</div>
+                    <a class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">
+                        <i class="bi bi-tags"></i> Violation Categories
+                    </a>
+                @endif
 
-            @if (auth()->user()->isAdmin() && Route::has('categories.index'))
-                <div class="nav-heading">Administration</div>
-                <a class="nav-link {{ request()->routeIs('categories.*') ? 'active' : '' }}" href="{{ route('categories.index') }}">
-                    <i class="bi bi-tags"></i> Violation Categories
-                </a>
-            @endif
+                @if (Route::has('users.index'))
+                    <a class="nav-link {{ request()->routeIs('users.index') ? 'active' : '' }}" href="{{ route('users.index') }}">
+                        <i class="bi bi-person-badge"></i> Manage Officers
+                    </a>
+                @endif
+            @else
+                @if (Route::has('students.index'))
+                    <a class="nav-link {{ request()->routeIs('students.*') ? 'active' : '' }}" href="{{ route('students.index') }}">
+                        <i class="bi bi-people"></i> Students
+                    </a>
+                @endif
 
-            @if (auth()->user()->isAdmin() && Route::has('users.index'))
-                <a class="nav-link {{ request()->routeIs('users.index') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                    <i class="bi bi-person-badge"></i> Manage Officers
-                </a>
+                @if (Route::has('reports.create'))
+                    <a class="nav-link {{ request()->routeIs('reports.create') ? 'active' : '' }}" href="{{ route('reports.create') }}">
+                        <i class="bi bi-plus-circle"></i> New Report
+                    </a>
+                @endif
+
+                @if (Route::has('reports.index'))
+                    <a class="nav-link {{ request()->routeIs('reports.index', 'reports.show') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+                        <i class="bi bi-journal-text"></i> My Reports
+                    </a>
+                @endif
             @endif
         </nav>
     </aside>
 
     {{-- ===== Main column ===== --}}
-    <div class="flex-grow-1 min-vw-0" style="min-width:0">
+    <div class="flex-grow-1" style="min-width:0">
         <header class="topbar d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button"
@@ -93,25 +114,23 @@
                 <span class="topbar-brand">
                     <i class="bi bi-shield-check"></i> Violation Reports
                 </span>
-
-                <h1 class="h5 mb-0 fw-semibold" style="color: var(--navy-800)">@yield('title', 'Dashboard')</h1>
             </div>
 
             <div class="dropdown">
                 <button class="btn btn-light border d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    @if (auth()->user()->photo_path)
-                        <img src="{{ route('users.photo', ['user' => auth()->user(), 'v' => auth()->user()->updated_at?->timestamp]) }}"
+                    @if ($me->photo_path)
+                        <img src="{{ route('users.photo', ['user' => $me, 'v' => $me->updated_at?->timestamp]) }}"
                              alt="" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
                     @else
                         <i class="bi bi-person-circle fs-5"></i>
                     @endif
                     <span class="d-none d-sm-inline text-start lh-sm">
-                        <span class="d-block small fw-semibold">{{ auth()->user()->name }}</span>
-                        <span class="d-block text-muted" style="font-size:.72rem">{{ ucfirst(auth()->user()->role) }}</span>
+                        <span class="d-block small fw-semibold">{{ $me->name }}</span>
+                        <span class="d-block text-muted" style="font-size:.72rem">{{ $me->isAdmin() ? 'Admin' : 'Officer' }}</span>
                     </span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li class="dropdown-header">{{ auth()->user()->email }}</li>
+                    <li class="dropdown-header">{{ $me->email }}</li>
                     <li>
                         <a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-person me-2"></i>My Profile</a>
                     </li>
@@ -126,6 +145,19 @@
         </header>
 
         <main class="main-content">
+            {{-- Page title (and optional subtitle / buttons) for every page --}}
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">@yield('title', 'Dashboard')</h1>
+                    @hasSection('subtitle')
+                        <p class="page-subtitle">@yield('subtitle')</p>
+                    @endif
+                </div>
+                @hasSection('actions')
+                    <div class="page-actions">@yield('actions')</div>
+                @endif
+            </div>
+
             @if (session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     {{ session('success') }}
