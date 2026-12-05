@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Student;
+use App\Models\ViolationCategory;
 use App\Models\ViolationReport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -23,12 +26,46 @@ class DashboardController extends Controller
             'rejected' => $reports()->rejected()->count(),
         ];
 
-        $recent = $reports()
-            ->with(['student', 'category', 'reporter'])
-            ->latest()
-            ->limit(8)
-            ->get();
+        // Officer: their latest reports.
+        $recent = new Collection();
 
-        return view('dashboard', compact('stats', 'recent'));
+        // Admin: the review queue and two "who / what" summaries (approved reports only).
+        $queue = new Collection();
+        $topCategories = new Collection();
+        $topStudents = new Collection();
+
+        if ($user->isAdmin()) {
+            // Oldest first, so nothing waits forever.
+            $queue = ViolationReport::query()
+                ->pending()
+                ->with(['student', 'category', 'reporter'])
+                ->oldest()
+                ->limit(8)
+                ->get();
+
+            $topCategories = ViolationCategory::query()
+                ->withCount(['reports as approved_count' => fn ($q) => $q->approved()])
+                ->whereHas('reports', fn ($q) => $q->approved())
+                ->orderByDesc('approved_count')
+                ->orderBy('name')
+                ->limit(6)
+                ->get();
+
+            $topStudents = Student::query()
+                ->withCount('approvedReports')
+                ->whereHas('approvedReports')
+                ->orderByDesc('approved_reports_count')
+                ->orderBy('full_name')
+                ->limit(5)
+                ->get();
+        } else {
+            $recent = $reports()
+                ->with(['student', 'category', 'reporter'])
+                ->latest()
+                ->limit(8)
+                ->get();
+        }
+
+        return view('dashboard', compact('stats', 'recent', 'queue', 'topCategories', 'topStudents'));
     }
 }
