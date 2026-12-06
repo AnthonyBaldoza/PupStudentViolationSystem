@@ -10,8 +10,10 @@ use App\Models\ViolationReport;
 use App\Models\ViolationReportEvidence;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -51,37 +53,74 @@ class ViolationReportController extends Controller
     {
         Gate::authorize('create', ViolationReport::class);
 
-        $categories = ViolationCategory::active()->orderBy('name')->get();
+        $categories = ViolationCategory::active()->orderBy('is_other')->orderBy('name')->get();
 
-        // Pre-select a student when coming from a student's profile (?student_id=)
-        // or when the form is redisplayed after a validation error.
-        $studentId = old('student_id', $request->query('student_id'));
-        $selectedStudent = ctype_digit((string) $studentId) ? Student::find($studentId) : null;
+        // Pre-select students when coming from a student's profile (?student_id=)
+        // or when the form is redisplayed after a validation error (old student_ids).
+        $ids = collect(old('student_ids', [$request->query('student_id')]))
+            ->filter(fn ($id) => ctype_digit((string) $id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->take(20)
+            ->values();
 
-        return view('reports.create', compact('categories', 'selectedStudent'));
+        $found = Student::query()
+            ->whereIn('id', $ids)
+            ->get(['id', 'student_number', 'full_name', 'course', 'year_level', 'section'])
+            ->keyBy('id');
+
+        // Keep the order the reporter chose them in.
+        $selectedStudents = $ids->map(fn ($id) => $found->get($id))->filter()->values();
+
+        return view('reports.create', compact('categories', 'selectedStudents'));
     }
 
+    /** One report is created for every selected student; they share an incident group. */
     public function store(StoreViolationReportRequest $request): RedirectResponse
     {
-        $data = $request->safe()->except('evidence');
+        $data = $request->safe()->except(['evidence', 'student_ids']);
+        $data['other_details'] = $this->otherDetails($data);
+
+        $studentIds = array_values(array_unique($request->validated('student_ids')));
+        $incidentGroup = count($studentIds) > 1 ? (string) Str::uuid() : null;
         $uploadedFiles = $request->file('evidence', []);
+
         $storedEvidence = [];
+        $reports = [];
 
         try {
-            $report = ViolationReport::create([
-                ...$data,
-                'reported_by' => $request->user()->id,
-            ]);
+            DB::transaction(function () use ($request, $data, $studentIds, $incidentGroup, $uploadedFiles, &$storedEvidence, &$reports) {
+                $firstCopies = []; // evidence stored for the first report, copied for the others
 
-            foreach ($uploadedFiles as $file) {
-                $path = $file->store('evidence', 'local');
-                $storedEvidence[] = $path;
+                foreach ($studentIds as $studentId) {
+                    $report = ViolationReport::create([
+                        ...$data,
+                        'student_id' => $studentId,
+                        'reported_by' => $request->user()->id,
+                        'incident_group' => $incidentGroup,
+                    ]);
+                    $reports[] = $report;
 
-                $report->evidence()->create([
-                    'path' => $path,
-                    'original_name' => $this->cleanEvidenceName($file->getClientOriginalName()),
-                ]);
-            }
+                    foreach ($uploadedFiles as $index => $file) {
+                        if (isset($firstCopies[$index])) {
+                            // Each report owns its own file, so removing evidence from one never affects the others.
+                            $extension = pathinfo($firstCopies[$index], PATHINFO_EXTENSION);
+                            $path = 'evidence/' . Str::random(40) . '.' . $extension;
+                            Storage::disk('local')->copy($firstCopies[$index], $path);
+                        } else {
+                            $path = $file->store('evidence', 'local');
+                            $firstCopies[$index] = $path;
+                        }
+
+                        $storedEvidence[] = $path;
+
+                        $report->evidence()->create([
+                            'path' => $path,
+                            'original_name' => $this->cleanEvidenceName($file->getClientOriginalName()),
+                        ]);
+                    }
+                }
+            });
         } catch (Throwable $e) {
             foreach ($storedEvidence as $path) {
                 Storage::disk('local')->delete($path);
@@ -89,9 +128,15 @@ class ViolationReportController extends Controller
             throw $e;
         }
 
+        if (count($reports) === 1) {
+            return redirect()
+                ->route('reports.show', $reports[0])
+                ->with('success', 'Violation report submitted. It is now pending review.');
+        }
+
         return redirect()
-            ->route('reports.show', $report)
-            ->with('success', 'Violation report submitted. It is now pending review.');
+            ->route('reports.index')
+            ->with('success', count($reports) . ' reports were created, one for each student. They are now pending review.');
     }
 
     public function show(ViolationReport $report): View
@@ -100,14 +145,23 @@ class ViolationReportController extends Controller
 
         $report->load(['student', 'category', 'reporter', 'reviewer', 'evidence', 'sanction']);
 
-        return view('reports.show', compact('report'));
+        // Other students reported in the same incident (same reporter, so the same visibility).
+        $related = $report->incident_group
+            ? ViolationReport::query()
+                ->where('incident_group', $report->incident_group)
+                ->whereKeyNot($report->id)
+                ->with('student')
+                ->get()
+            : collect();
+
+        return view('reports.show', compact('report', 'related'));
     }
 
     public function edit(ViolationReport $report): View
     {
         Gate::authorize('update', $report);
 
-        $categories = ViolationCategory::active()->orderBy('name')->get();
+        $categories = ViolationCategory::active()->orderBy('is_other')->orderBy('name')->get();
         $report->load(['student', 'evidence']);
 
         return view('reports.edit', compact('report', 'categories'));
@@ -118,6 +172,7 @@ class ViolationReportController extends Controller
         Gate::authorize('update', $report);
 
         $data = $request->safe()->except(['evidence', 'remove_evidence']);
+        $data['other_details'] = $this->otherDetails($data);
         $storedEvidence = [];
 
         try {
@@ -193,6 +248,24 @@ class ViolationReportController extends Controller
                 'Cache-Control' => 'private, no-store',
             ]
         );
+    }
+
+    /**
+     * What the reporter wrote for an "Others" category. Anything typed for another
+     * category is dropped, so the report never carries a stale detail.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function otherDetails(array $data): ?string
+    {
+        $isOther = ViolationCategory::query()
+            ->whereKey($data['violation_category_id'])
+            ->where('is_other', true)
+            ->exists();
+
+        $text = trim((string) ($data['other_details'] ?? ''));
+
+        return $isOther && $text !== '' ? $text : null;
     }
 
     private function cleanEvidenceName(string $name): string

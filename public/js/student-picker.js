@@ -1,8 +1,9 @@
 /*
  * Student picker for the violation report form.
- * Searches /students/search as you type and stores the chosen student's ID
- * in the hidden #student_id field. Results are built with textContent, so
- * student names can never inject HTML.
+ * Search /students/search as you type, add as many students as needed (up to the
+ * limit in data-max) and list them. Each chosen student adds a hidden
+ * student_ids[] input, so one report is created for every one of them.
+ * Everything is built with textContent, so student names can never inject HTML.
  */
 (function () {
     'use strict';
@@ -11,16 +12,15 @@
     if (!root) return;
 
     var searchUrl = root.dataset.searchUrl;
-    var hidden = document.getElementById('student_id');
+    var max = parseInt(root.dataset.max, 10) || 20;
     var input = document.getElementById('student-search');
     var results = document.getElementById('student-results');
     var statusEl = document.getElementById('student-status');
     var searchWrap = document.getElementById('student-search-wrap');
-    var picked = document.getElementById('student-picked');
-    var pickedName = document.getElementById('student-picked-name');
-    var pickedMeta = document.getElementById('student-picked-meta');
-    var clearBtn = document.getElementById('student-clear');
+    var chosenList = document.getElementById('student-chosen');
+    var countEl = document.getElementById('student-count');
 
+    var chosen = []; // student objects, in the order they were added
     var timer = null;
     var controller = null;
 
@@ -30,21 +30,72 @@
         return parts.join(' · ');
     }
 
-    function pick(s) {
-        hidden.value = s.id;
-        pickedName.textContent = s.full_name;
-        pickedMeta.textContent = meta(s);
-        picked.classList.remove('d-none');
-        searchWrap.classList.add('d-none');
+    function isChosen(id) {
+        return chosen.some(function (s) { return Number(s.id) === Number(id); });
+    }
+
+    function renderChosen() {
+        chosenList.replaceChildren();
+
+        chosen.forEach(function (s) {
+            var row = document.createElement('div');
+            row.className = 'list-group-item d-flex justify-content-between align-items-center gap-2 bg-light';
+
+            var text = document.createElement('div');
+            var name = document.createElement('div');
+            name.className = 'fw-semibold';
+            name.textContent = s.full_name;
+            var info = document.createElement('div');
+            info.className = 'small text-muted';
+            info.textContent = meta(s);
+            text.appendChild(name);
+            text.appendChild(info);
+
+            var field = document.createElement('input');
+            field.type = 'hidden';
+            field.name = 'student_ids[]';
+            field.value = s.id;
+
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-sm btn-outline-secondary flex-shrink-0';
+            remove.setAttribute('aria-label', 'Remove ' + s.full_name);
+            remove.textContent = 'Remove';
+            remove.addEventListener('click', function () {
+                chosen = chosen.filter(function (item) { return Number(item.id) !== Number(s.id); });
+                update();
+                input.focus();
+            });
+
+            row.appendChild(text);
+            row.appendChild(field);
+            row.appendChild(remove);
+            chosenList.appendChild(row);
+        });
+
+        chosenList.classList.toggle('d-none', chosen.length === 0);
+        countEl.classList.toggle('d-none', chosen.length === 0);
+        countEl.textContent = chosen.length + (chosen.length === 1 ? ' student' : ' students') +
+            ' selected' + (chosen.length > 1 ? ' — a separate report will be created for each.' : '.');
+    }
+
+    function update() {
+        renderChosen();
+        var full = chosen.length >= max;
+        searchWrap.classList.toggle('d-none', full);
+        if (full) {
+            statusEl.textContent = '';
+            results.replaceChildren();
+        }
+    }
+
+    function add(s) {
+        if (isChosen(s.id) || chosen.length >= max) return;
+        chosen.push(s);
         results.replaceChildren();
         statusEl.textContent = '';
         input.value = '';
-    }
-
-    function clearPick() {
-        hidden.value = '';
-        picked.classList.add('d-none');
-        searchWrap.classList.remove('d-none');
+        update();
         input.focus();
     }
 
@@ -58,13 +109,15 @@
 
         statusEl.textContent = '';
         list.forEach(function (s) {
+            var already = isChosen(s.id);
             var btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'list-group-item list-group-item-action';
+            btn.className = 'list-group-item list-group-item-action' + (already ? ' disabled' : '');
+            btn.disabled = already;
 
             var name = document.createElement('div');
             name.className = 'fw-semibold';
-            name.textContent = s.full_name;
+            name.textContent = s.full_name + (already ? ' (already added)' : '');
 
             var info = document.createElement('div');
             info.className = 'small text-muted';
@@ -72,7 +125,7 @@
 
             btn.appendChild(name);
             btn.appendChild(info);
-            btn.addEventListener('click', function () { pick(s); });
+            btn.addEventListener('click', function () { add(s); });
             results.appendChild(btn);
         });
     }
@@ -117,10 +170,20 @@
         if (e.key === 'Enter') e.preventDefault();
     });
 
-    clearBtn.addEventListener('click', clearPick);
-
     // Close the result list when clicking elsewhere.
     document.addEventListener('click', function (e) {
         if (!root.contains(e.target)) results.replaceChildren();
     });
+
+    // Students already chosen (coming from a profile, or the form redisplayed after an error).
+    try {
+        var initial = JSON.parse(root.dataset.initial || '[]');
+        if (Array.isArray(initial)) {
+            initial.slice(0, max).forEach(function (s) {
+                if (s && s.id && !isChosen(s.id)) chosen.push(s);
+            });
+        }
+    } catch (e) { /* ignore malformed data */ }
+
+    update();
 })();

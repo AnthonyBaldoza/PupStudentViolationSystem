@@ -12,12 +12,14 @@ class ViolationCategory extends Model
         'name',
         'description',
         'is_active',
+        'is_other',
     ];
 
     protected function casts(): array
     {
         return [
             'is_active' => 'boolean',
+            'is_other' => 'boolean',
         ];
     }
 

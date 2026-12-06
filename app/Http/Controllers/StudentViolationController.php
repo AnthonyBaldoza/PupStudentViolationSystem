@@ -166,7 +166,7 @@ class StudentViolationController extends Controller
             ->join('violation_categories as c', 'c.id', '=', 'r.violation_category_id')
             ->join('users as u', 'u.id', '=', 'r.reported_by')
             ->when($studentIds !== null, fn ($q) => $q->whereIn('students.id', $studentIds))
-            ->selectRaw('students.id as student_id, r.id as report_id, c.name as category, r.incident_at, u.name as reporter')
+            ->selectRaw("students.id as student_id, r.id as report_id, case when c.is_other and r.other_details is not null then c.name || ': ' || r.other_details else c.name end as category, r.incident_at, u.name as reporter")
             ->orderByDesc('r.incident_at')
             ->toBase()
             ->get()
