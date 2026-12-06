@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\ViolationCategory;
 use Illuminate\Validation\Rule;
 
 class StoreViolationReportRequest extends FormRequest
@@ -16,7 +17,9 @@ class StoreViolationReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_id' => ['required', 'integer', 'exists:students,id'],
+            // One report is created for each selected student (up to 20 per incident).
+            'student_ids' => ['required', 'array', 'min:1', 'max:20'],
+            'student_ids.*' => ['integer', 'distinct', 'exists:students,id'],
 
             // Only active categories can be chosen.
             'violation_category_id' => [
@@ -27,6 +30,14 @@ class StoreViolationReportRequest extends FormRequest
 
             'incident_at' => ['required', 'date', 'before_or_equal:now'],
             'location' => ['required', 'string', 'max:255'],
+
+            // Only required when the chosen category is "Others".
+            'other_details' => [
+                Rule::requiredIf(fn () => $this->categoryIsOther()),
+                'nullable',
+                'string',
+                'max:150',
+            ],
             'description' => ['required', 'string', 'min:10', 'max:5000'],
 
             // Up to five supporting files, 5 MB each.
@@ -39,8 +50,11 @@ class StoreViolationReportRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'student_id.required' => 'Please search for and select a student.',
-            'student_id.exists' => 'The selected student could not be found.',
+            'other_details.required' => 'Please write what the violation was.',
+            'student_ids.required' => 'Please search for and select at least one student.',
+            'student_ids.min' => 'Please search for and select at least one student.',
+            'student_ids.max' => 'You can report up to 20 students at once.',
+            'student_ids.*.exists' => 'One of the selected students could not be found.',
             'violation_category_id.required' => 'Please select a violation category.',
             'violation_category_id.exists' => 'The selected violation category is not available.',
             'incident_at.before_or_equal' => 'The incident date and time cannot be in the future.',
@@ -56,8 +70,17 @@ class StoreViolationReportRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'student_ids' => 'students',
             'incident_at' => 'incident date and time',
             'violation_category_id' => 'violation category',
         ];
+    }
+
+    private function categoryIsOther(): bool
+    {
+        return ViolationCategory::query()
+            ->whereKey($this->input('violation_category_id'))
+            ->where('is_other', true)
+            ->exists();
     }
 }
