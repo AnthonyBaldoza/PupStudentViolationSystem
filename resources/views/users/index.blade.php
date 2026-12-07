@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manage Officers')
+@section('title', 'Manage Accounts')
 
 @section('content')
 
@@ -20,7 +20,7 @@
                     </button>
                 </div>
                 <div class="small" style="max-width: 360px">
-                    This is shown <strong>only once</strong>. Give it to the officer privately, and ask them to change it in
+                    This is shown <strong>only once</strong>. Give it to the instructor privately, and ask them to change it in
                     <em>My Profile &rarr; Change Password</em> after logging in.
                 </div>
             </div>
@@ -39,8 +39,8 @@
         <div class="col-6 col-lg-2">
             <select name="role" class="form-select" aria-label="Filter by role">
                 <option value="">All roles</option>
-                <option value="officer" @selected($role === 'officer')>Officers</option>
-                <option value="admin" @selected($role === 'admin')>Admins</option>
+                <option value="council" @selected($role === 'council')>Student Council</option>
+                <option value="instructor" @selected($role === 'instructor')>Instructors</option>
             </select>
         </div>
         <div class="col-6 col-lg-2">
@@ -60,8 +60,8 @@
 
     <p class="small text-muted mb-3">
         {{ number_format($totals->total) }} accounts &middot;
-        {{ number_format($totals->officers) }} officers &middot;
-        {{ number_format($totals->admins) }} admins &middot;
+        {{ number_format($totals->council) }} Student Council &middot;
+        {{ number_format($totals->instructors) }} instructors &middot;
         {{ number_format($totals->inactive) }} inactive
     </p>
 
@@ -118,15 +118,15 @@
                             </td>
 
                             <td>
-                                @if ($account->isAdmin())
-                                    <span class="badge" style="background: var(--maroon-700)">Admin</span>
+                                @if ($account->isCouncil())
+                                    <span class="badge" style="background: var(--maroon-700)">Student Council</span>
                                 @else
-                                    <span class="badge text-bg-warning">Officer</span>
+                                    <span class="badge text-bg-warning">Instructor</span>
                                 @endif
                             </td>
 
                             <td class="small">
-                                @if ($account->isAdmin())
+                                @if ($account->isInstructor())
                                     @php
                                         $handledCourses = $account->handled_courses ?? [];
                                         $handledYears = $account->handled_year_levels ?? [];
@@ -155,15 +155,15 @@
 
                             <td class="small">
                                 {{ $account->position ?: '—' }}
-                                @if ($account->isAdmin() && $account->department)
+                                @if ($account->isInstructor() && $account->department)
                                     <div class="text-muted">{{ $account->department }}</div>
                                 @endif
                             </td>
 
                             <td class="text-center small">
-                                @if ($account->isAdmin())
-                                    {{ number_format($account->reviewed_reports_count) }}
-                                    <div class="text-muted">reviewed</div>
+                                @if ($account->isCouncil())
+                                    {{ number_format($account->submitted_reports_count) }} <span class="text-muted">submitted</span>
+                                    <div class="text-muted">{{ number_format($account->reviewed_reports_count) }} reviewed</div>
                                 @else
                                     {{ number_format($account->submitted_reports_count) }}
                                     <div class="text-muted">submitted</div>
@@ -184,7 +184,7 @@
                                         <i class="bi bi-person"></i> My Profile
                                     </a>
                                 @else
-                                    @if ($account->isOfficer())
+                                    @if ($account->isInstructor())
                                         <button type="button" class="btn btn-sm btn-outline-secondary"
                                                 data-bs-toggle="modal" data-bs-target="#resetModal"
                                                 data-name="{{ $account->name }}"
@@ -324,7 +324,7 @@
                 if (navigator.clipboard && window.isSecureContext) {
                     navigator.clipboard.writeText(field.textContent.trim()).then(done, select);
                 } else {
-                    select(); // fallback: highlight it so the admin can press Ctrl+C
+                    select(); // fallback: highlight it so you can press Ctrl+C
                 }
             });
         }

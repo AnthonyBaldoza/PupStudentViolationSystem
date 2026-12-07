@@ -10,7 +10,7 @@ class ViolationSanctionController extends Controller
 {
     public function complete(Request $request, ViolationSanction $sanction): RedirectResponse
     {
-        if (! $request->user()->isAdmin()) {
+        if (! $request->user()->isCouncil()) {
             abort(403);
         }
 

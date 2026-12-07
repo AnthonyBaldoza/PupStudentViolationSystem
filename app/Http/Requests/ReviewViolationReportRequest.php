@@ -10,8 +10,11 @@ class ReviewViolationReportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Only admins review reports (the route middleware enforces this too).
-        return $this->user()?->isAdmin() ?? false;
+        // Student Council only, and never your own report (see ViolationReportPolicy::review).
+        $report = $this->route('report');
+
+        return $report instanceof ViolationReport
+            && ($this->user()?->can('review', $report) ?? false);
     }
 
     /** @return array<string, mixed> */
@@ -24,7 +27,7 @@ class ReviewViolationReportRequest extends FormRequest
             ],
 
             // Remarks are optional for an approval, but required when rejecting
-            // so the officer can see why.
+            // so the reporter can see why.
             'remarks' => [
                 Rule::requiredIf($this->input('decision') === ViolationReport::STATUS_REJECTED),
                 'nullable',

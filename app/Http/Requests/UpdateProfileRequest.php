@@ -38,7 +38,7 @@ class UpdateProfileRequest extends FormRequest
         ];
 
         // Each role can only send ITS OWN fields; anything else is ignored.
-        if ($this->user()->isAdmin()) {
+        if ($this->user()->isInstructor()) {
             $rules += [
                 'department' => ['nullable', 'string', 'max:100'],
                 'handled_courses' => ['nullable', 'array'],

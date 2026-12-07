@@ -23,7 +23,7 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:5,1') // 5 attempts per minute
         ->name('login.store');
 
-    // Officer self-registration (needs REGISTRATION_CODE in .env, otherwise 404)
+    // Self-registration (needs COUNCIL_REGISTRATION_CODE in .env, otherwise 404)
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
     Route::post('/register', [RegisterController::class, 'store'])
         ->middleware('throttle:5,1')
@@ -34,12 +34,12 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-// ---- Any logged-in, active user (admin or officer) ----
-Route::middleware(['auth', EnsureUserHasRole::class . ':admin,officer'])->group(function () {
+// ---- Any logged-in, active user (Student Council or Instructor) ----
+Route::middleware(['auth', EnsureUserHasRole::class . ':council,instructor'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // My Profile: info + picture, change password. A profile picture can be opened by its
-    // owner or by an admin (checked again inside the controller).
+    // owner or by Student Council (checked again inside the controller).
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
@@ -54,7 +54,7 @@ Route::middleware(['auth', EnsureUserHasRole::class . ':admin,officer'])->group(
         ->whereNumber('student')->name('students.photo');
     Route::resource('students', StudentController::class)->except(['destroy']);
 
-    // Reports: list (admin = all, officer = own), view, protected evidence file.
+    // Reports: list (Student Council = all, Instructor = own), view, protected evidence file.
     // Access to a single report is checked again in ViolationReportPolicy.
     Route::get('reports', [ViolationReportController::class, 'index'])->name('reports.index');
     Route::get('reports/{report}', [ViolationReportController::class, 'show'])
@@ -65,8 +65,8 @@ Route::middleware(['auth', EnsureUserHasRole::class . ':admin,officer'])->group(
         ->whereNumber(['report', 'evidence'])->name('reports.evidence.show');
 });
 
-// ---- Officer only: submit reports ----
-Route::middleware(['auth', EnsureUserHasRole::class . ':officer'])->group(function () {
+// ---- Student Council and Instructor: file and edit own pending reports ----
+Route::middleware(['auth', EnsureUserHasRole::class . ':council,instructor'])->group(function () {
     Route::get('reports/create', [ViolationReportController::class, 'create'])->name('reports.create');
     Route::post('reports', [ViolationReportController::class, 'store'])->name('reports.store');
     Route::get('reports/{report}/edit', [ViolationReportController::class, 'edit'])
@@ -75,8 +75,8 @@ Route::middleware(['auth', EnsureUserHasRole::class . ':officer'])->group(functi
         ->whereNumber('report')->name('reports.update');
 });
 
-// ---- Admin only ----
-Route::middleware(['auth', EnsureUserHasRole::class . ':admin'])->group(function () {
+// ---- Student Council only (the former Admin features) ----
+Route::middleware(['auth', EnsureUserHasRole::class . ':council'])->group(function () {
     // Violation categories: add, edit, activate/deactivate. No delete.
     Route::resource('categories', ViolationCategoryController::class)
         ->parameters(['categories' => 'category'])
@@ -89,15 +89,15 @@ Route::middleware(['auth', EnsureUserHasRole::class . ':admin'])->group(function
     Route::get('violations/print', [StudentViolationController::class, 'printable'])->name('violations.print');
     Route::get('violations/export', [StudentViolationController::class, 'export'])->name('violations.export');
 
-    // Manage Officers: list officers and admins, activate/deactivate, give an officer a
-    // new temporary password. (users/{user}/photo is in the shared group above.)
+    // Manage Accounts: list Student Council and Instructors, activate/deactivate, give an
+    // Instructor a new temporary password. (users/{user}/photo is in the shared group above.)
     Route::get('users', [UserManagementController::class, 'index'])->name('users.index');
     Route::patch('users/{user}/toggle', [UserManagementController::class, 'toggle'])
         ->whereNumber('user')->middleware('throttle:30,1')->name('users.toggle');
     Route::post('users/{user}/reset-password', [UserManagementController::class, 'resetPassword'])
         ->whereNumber('user')->middleware('throttle:10,1')->name('users.reset-password');
 
-    // Approve / reject a pending report, with remarks.
+    // Approve / reject a pending report, with remarks (not your own: ViolationReportPolicy::review).
     Route::patch('reports/{report}/review', ViolationReportReviewController::class)
         ->whereNumber('report')->name('reports.review');
 

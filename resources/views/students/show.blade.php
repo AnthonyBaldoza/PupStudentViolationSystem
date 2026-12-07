@@ -84,7 +84,7 @@
                 </div>
             </div>
 
-            @if (Route::has('reports.create') && auth()->user()->isOfficer())
+            @if (Route::has('reports.create') && auth()->user()->can('create', \App\Models\ViolationReport::class))
                 <a href="{{ route('reports.create', ['student_id' => $student->id]) }}" class="btn btn-navy w-100 mt-3">
                     <i class="bi bi-plus-circle me-1"></i> Report a Violation
                 </a>
@@ -119,9 +119,9 @@
                                 <tr class="{{ $report->isApproved() ? '' : 'text-muted' }}">
                                     <td>
                                         @if (Route::has('reports.show'))
-                                            <a href="{{ route('reports.show', $report) }}" class="text-decoration-none">{{ $report->category->name }}</a>
+                                            <a href="{{ route('reports.show', $report) }}" class="text-decoration-none">{{ $report->category_label }}</a>
                                         @else
-                                            {{ $report->category->name }}
+                                            {{ $report->category_label }}
                                         @endif
                                     </td>
                                     <td>{{ $report->incident_at->format('M d, Y h:i A') }}</td>

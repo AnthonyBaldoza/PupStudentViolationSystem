@@ -4,8 +4,8 @@
 
 @section('content')
     @php
-        $isAdmin = $user->isAdmin();
-        $roleLabel = $isAdmin ? 'Admin (Teacher / Adviser)' : 'Student Council Officer';
+        $isInstructor = $user->isInstructor();
+        $roleLabel = $user->roleLabel();
         $photoUrl = $user->photo_path
             ? route('users.photo', ['user' => $user, 'v' => $user->updated_at?->timestamp])
             : null;
@@ -46,7 +46,7 @@
                         <dt class="col-5 text-muted fw-normal">Contact</dt>
                         <dd class="col-7">{{ $user->contact_number ?: '—' }}</dd>
 
-                        @if ($isAdmin)
+                        @if ($isInstructor)
                             <dt class="col-5 text-muted fw-normal">Department</dt>
                             <dd class="col-7">{{ $user->department ?: '—' }}</dd>
 
@@ -144,12 +144,12 @@
 
                             <div class="col-md-6">
                                 <label for="position" class="form-label">
-                                    {{ $isAdmin ? 'Position / title' : 'Council position' }}
+                                    {{ $isInstructor ? 'Position / title' : 'Council position' }}
                                     <span class="text-muted fw-normal">(optional)</span>
                                 </label>
                                 <input type="text" id="position" name="position" value="{{ old('position', $user->position) }}"
                                        class="form-control @error('position') is-invalid @enderror" maxlength="100"
-                                       placeholder="{{ $isAdmin ? 'e.g. Student Council Adviser' : 'e.g. Secretary' }}">
+                                       placeholder="{{ $isInstructor ? 'e.g. Associate Professor' : 'e.g. Secretary' }}">
                                 @error('position')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
@@ -161,10 +161,10 @@
                             </div>
                         </div>
 
-                        @if ($isAdmin)
-                            {{-- ===== Admin (teacher / adviser) details ===== --}}
+                        @if ($isInstructor)
+                            {{-- ===== Instructor details ===== --}}
                             <hr class="my-4">
-                            <h3 class="h6 mb-3" style="color: var(--maroon-800)">Teacher details</h3>
+                            <h3 class="h6 mb-3" style="color: var(--maroon-800)">Instructor details</h3>
 
                             <div class="row g-3">
                                 <div class="col-12">
@@ -213,7 +213,7 @@
                                 </div>
                             </div>
                         @else
-                            {{-- ===== Officer (student) details ===== --}}
+                            {{-- ===== Student Council member (student) details ===== --}}
                             <hr class="my-4">
                             <h3 class="h6 mb-3" style="color: var(--maroon-800)">Student details</h3>
 

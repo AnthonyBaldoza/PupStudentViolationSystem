@@ -3,9 +3,9 @@
 @section('title', 'Dashboard')
 
 @section('subtitle')
-    @if (auth()->user()->isAdmin())
+    @if (auth()->user()->isCouncil())
         @if ($stats['pending'] > 0)
-            {{ number_format($stats['pending']) }} {{ Str::plural('report', $stats['pending']) }} waiting for your review.
+            {{ number_format($stats['pending']) }} {{ Str::plural('report', $stats['pending']) }} waiting for review.
         @else
             No reports are waiting for review.
         @endif
@@ -14,17 +14,15 @@
     @endif
 @endsection
 
-@if (auth()->user()->isOfficer())
-    @section('actions')
+@section('actions')
         <a href="{{ route('reports.create') }}" class="btn btn-navy">
             <i class="bi bi-plus-lg me-1"></i> New report
         </a>
     @endsection
-@endif
 
 @section('content')
     @php
-        $isAdmin = auth()->user()->isAdmin();
+        $isCouncil = auth()->user()->isCouncil();
         $total = $stats['total'];
         $share = fn (int $count) => $total > 0 ? round($count / $total * 100, 2) : 0;
     @endphp
@@ -36,7 +34,7 @@
                 <div class="ledger-label">Total reports</div>
                 <div class="ledger-figure">{{ number_format($stats['total']) }}</div>
             </a>
-            <a class="ledger-item {{ $isAdmin && $stats['pending'] > 0 ? 'is-urgent' : '' }}" href="{{ route('reports.index', ['status' => 'pending']) }}">
+            <a class="ledger-item {{ $isCouncil && $stats['pending'] > 0 ? 'is-urgent' : '' }}" href="{{ route('reports.index', ['status' => 'pending']) }}">
                 <div class="ledger-label"><span class="ledger-dot seg-pending"></span> Pending</div>
                 <div class="ledger-figure">{{ number_format($stats['pending']) }}</div>
             </a>
@@ -60,7 +58,7 @@
         @endif
     </div>
 
-    @if ($isAdmin)
+    @if ($isCouncil)
         <div class="row g-4">
 
             {{-- ===== Review queue ===== --}}
@@ -75,7 +73,7 @@
                         <div class="empty-state">
                             <i class="bi bi-check-circle"></i>
                             <strong>You're all caught up</strong>
-                            New reports from officers will show up here.
+                            New reports will show up here.
                         </div>
                     @else
                         <div class="table-responsive">
@@ -96,7 +94,7 @@
                                                 <div class="fw-semibold">{{ $report->student->full_name }}</div>
                                                 <div class="small text-muted text-nowrap">{{ $report->student->student_number }}</div>
                                             </td>
-                                            <td>{{ $report->category->name }}</td>
+                                            <td>{{ $report->category_label }}</td>
                                             <td>{{ $report->reporter->name }}</td>
                                             <td class="text-nowrap" title="{{ $report->created_at->format('M d, Y h:i A') }}">
                                                 {{ $report->created_at->diffForHumans() }}
@@ -178,7 +176,7 @@
             </div>
         </div>
     @else
-        {{-- ===== Officer: latest reports ===== --}}
+        {{-- ===== Instructor: latest reports ===== --}}
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span>Your recent reports</span>
@@ -202,7 +200,7 @@
                                     <a href="{{ route('reports.show', $report) }}" class="fw-semibold text-decoration-none">{{ $report->student->full_name }}</a>
                                     <div class="small text-muted">{{ $report->student->student_number }}</div>
                                 </td>
-                                <td>{{ $report->category->name }}</td>
+                                <td>{{ $report->category_label }}</td>
                                 <td>{{ $report->incident_at->format('M d, Y h:i A') }}</td>
                                 <td><x-status-badge :status="$report->status" /></td>
                             </tr>

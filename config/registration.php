@@ -9,18 +9,18 @@ return [
     | Each account type has its own code. Whoever registers must enter the code
     | that matches the account type they pick.
     |
-    |   REGISTRATION_CODE        -> Student Council Officer accounts
-    |   ADMIN_REGISTRATION_CODE  -> Admin (Teacher / Adviser) accounts
+    |   COUNCIL_REGISTRATION_CODE     -> Student Council accounts
+    |   INSTRUCTOR_REGISTRATION_CODE  -> Instructor accounts
     |
-    | If REGISTRATION_CODE is empty, registration is disabled completely
-    | (/register returns 404). If ADMIN_REGISTRATION_CODE is empty, or is the
-    | same as the officer code, the Admin option is not offered.
+    | If COUNCIL_REGISTRATION_CODE is empty, registration is disabled completely
+    | (/register returns 404). If INSTRUCTOR_REGISTRATION_CODE is empty, or is the
+    | same as the council code, the Instructor option is not offered.
     |
-    | Keep the admin code secret: anyone who has it can create an Admin account.
+    | Keep both codes secret and different from each other.
     */
 
-    'code' => env('REGISTRATION_CODE'),
+    'council_code' => env('COUNCIL_REGISTRATION_CODE'),
 
-    'admin_code' => env('ADMIN_REGISTRATION_CODE'),
+    'instructor_code' => env('INSTRUCTOR_REGISTRATION_CODE'),
 
 ];

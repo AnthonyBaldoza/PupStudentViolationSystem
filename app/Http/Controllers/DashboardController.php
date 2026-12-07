@@ -15,9 +15,9 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // Admin sees every report; an officer sees only the reports they submitted.
+        // Student Council sees every report; an Instructor sees only the reports they filed.
         $reports = fn () => ViolationReport::query()
-            ->when($user->isOfficer(), fn ($q) => $q->where('reported_by', $user->id));
+            ->when($user->isInstructor(), fn ($q) => $q->where('reported_by', $user->id));
 
         $stats = [
             'total' => $reports()->count(),
@@ -26,18 +26,19 @@ class DashboardController extends Controller
             'rejected' => $reports()->rejected()->count(),
         ];
 
-        // Officer: their latest reports.
+        // Instructor: their latest reports.
         $recent = new Collection();
 
-        // Admin: the review queue and two "who / what" summaries (approved reports only).
+        // Student Council: the review queue and two "who / what" summaries (approved reports only).
         $queue = new Collection();
         $topCategories = new Collection();
         $topStudents = new Collection();
 
-        if ($user->isAdmin()) {
+        if ($user->isCouncil()) {
             // Oldest first, so nothing waits forever.
             $queue = ViolationReport::query()
                 ->pending()
+                ->where('reported_by', '!=', $user->id) // you cannot review your own reports
                 ->with(['student', 'category', 'reporter'])
                 ->oldest()
                 ->limit(8)

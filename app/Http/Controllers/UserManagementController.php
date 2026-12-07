@@ -10,8 +10,8 @@ use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * Admin-only: see every officer and admin account, switch an account on or off,
- * and give an officer a new temporary password. Routes are inside the admin group.
+ * Student Council only: see every Student Council and Instructor account, switch an account
+ * on or off, and give an Instructor a new temporary password.
  */
 class UserManagementController extends Controller
 {
@@ -22,7 +22,7 @@ class UserManagementController extends Controller
         $status = $request->query('status');
 
         // Only accept known values; anything else is ignored.
-        $role = in_array($role, [User::ROLE_OFFICER, User::ROLE_ADMIN], true) ? $role : null;
+        $role = in_array($role, [User::ROLE_COUNCIL, User::ROLE_INSTRUCTOR], true) ? $role : null;
         $status = in_array($status, ['active', 'inactive'], true) ? $status : null;
 
         $users = User::query()
@@ -40,7 +40,7 @@ class UserManagementController extends Controller
             ->when($role, fn ($query, $value) => $query->where('role', $value))
             ->when($status === 'active', fn ($query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn ($query) => $query->where('is_active', false))
-            ->orderByRaw("case when role = 'admin' then 0 else 1 end")
+            ->orderByRaw("case when role = 'council' then 0 else 1 end")
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -49,8 +49,8 @@ class UserManagementController extends Controller
         $totals = User::query()
             ->selectRaw("
                 count(*) as total,
-                count(*) filter (where role = 'officer') as officers,
-                count(*) filter (where role = 'admin') as admins,
+                count(*) filter (where role = 'council') as council,
+                count(*) filter (where role = 'instructor') as instructors,
                 count(*) filter (where not is_active) as inactive
             ")
             ->first();
@@ -83,9 +83,9 @@ class UserManagementController extends Controller
     }
 
     /**
-     * Give an OFFICER a new random temporary password, shown once on the next page.
-     * Admin passwords are not reset here: an admin changes their own in My Profile,
-     * so one admin can never take over another admin's account.
+     * Give an INSTRUCTOR a new random temporary password, shown once on the next page.
+     * Student Council passwords are not reset here: each member changes their own in My Profile,
+     * so one council member can never take over another's account.
      */
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
@@ -93,8 +93,8 @@ class UserManagementController extends Controller
             return back()->with('error', 'Use My Profile to change your own password.');
         }
 
-        if (! $user->isOfficer()) {
-            return back()->with('error', 'Admin passwords can only be changed by the owner in My Profile.');
+        if (! $user->isInstructor()) {
+            return back()->with('error', 'Student Council passwords can only be changed by the owner in My Profile.');
         }
 
         $temporary = $this->temporaryPassword();

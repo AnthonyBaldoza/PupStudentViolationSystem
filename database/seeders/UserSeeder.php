@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class UserSeeder extends Seeder
 {
     /**
-     * Creates one starter Admin and one starter Officer account.
+     * Creates one starter Student Council account and one starter Instructor account.
      * firstOrCreate means re-running the seeder never overwrites a changed password.
      *
      * CHANGE THESE PASSWORDS before the system holds any real data.
@@ -18,21 +18,21 @@ class UserSeeder extends Seeder
         $password = env('SEED_USER_PASSWORD', 'ChangeMe123!');
 
         User::firstOrCreate(
-            ['email' => 'admin@example.test'],
+            ['email' => 'council@example.test'],
             [
-                'name' => 'System Administrator',
+                'name' => 'Student Council Officer',
                 'password' => $password, // hashed automatically by the model cast
-                'role' => User::ROLE_ADMIN,
+                'role' => User::ROLE_COUNCIL,
                 'is_active' => true,
             ]
         );
 
         User::firstOrCreate(
-            ['email' => 'officer@example.test'],
+            ['email' => 'instructor@example.test'],
             [
-                'name' => 'Sample Officer',
+                'name' => 'Sample Instructor',
                 'password' => $password,
-                'role' => User::ROLE_OFFICER,
+                'role' => User::ROLE_INSTRUCTOR,
                 'is_active' => true,
             ]
         );
