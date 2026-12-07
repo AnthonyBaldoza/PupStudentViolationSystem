@@ -14,27 +14,27 @@ class RegisterController extends Controller
 {
     public function create(): View
     {
-        abort_unless(config('registration.code'), 404);
+        abort_unless(config('registration.council_code'), 404);
 
         return view('auth.register', [
-            'adminEnabled' => (bool) $this->adminCode(),
+            'instructorEnabled' => (bool) $this->instructorCode(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $officerCode = config('registration.code');
+        $councilCode = config('registration.council_code');
 
-        abort_unless($officerCode, 404);
+        abort_unless($councilCode, 404);
 
         // Which codes exist for which role. Only these two roles can ever be created here.
         $codes = [
-            User::ROLE_OFFICER => $officerCode,
-            User::ROLE_ADMIN => $this->adminCode(),
+            User::ROLE_COUNCIL => $councilCode,
+            User::ROLE_INSTRUCTOR => $this->instructorCode(),
         ];
 
-        $role = (string) $request->input('role', User::ROLE_OFFICER);
-        $expected = $codes[$role] ?? null; // null = unknown role, or admin signup disabled
+        $role = (string) $request->input('role', User::ROLE_COUNCIL);
+        $expected = $codes[$role] ?? null; // null = unknown role, or instructor signup disabled
 
         if (! $expected) {
             return back()
@@ -59,7 +59,7 @@ class RegisterController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'], // hashed by the model cast
-            'role' => $role,                 // officer or admin; proven by the matching code above
+            'role' => $role,                 // council or instructor; proven by the matching code above
             'is_active' => true,
         ]);
 
@@ -70,18 +70,17 @@ class RegisterController extends Controller
     }
 
     /**
-     * The admin code, or null when admin signup is off. If someone set the admin
-     * code equal to the officer code, admin signup is switched off: otherwise the
-     * officer code would also unlock Admin accounts.
+     * The instructor code, or null when instructor signup is off. If both codes are the
+     * same, instructor signup is switched off so one code never unlocks both roles.
      */
-    private function adminCode(): ?string
+    private function instructorCode(): ?string
     {
-        $admin = config('registration.admin_code');
+        $code = config('registration.instructor_code');
 
-        if (! $admin || $admin === config('registration.code')) {
+        if (! $code || $code === config('registration.council_code')) {
             return null;
         }
 
-        return (string) $admin;
+        return (string) $code;
     }
 }

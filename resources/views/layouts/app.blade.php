@@ -18,8 +18,8 @@
 <body>
 @php
     $me = auth()->user();
-    // Admin only: how many reports are waiting for a decision (one small count query per page).
-    $pendingCount = $me->isAdmin() ? \App\Models\ViolationReport::pending()->count() : 0;
+    // Student Council only: how many reports are waiting for a decision (one small count query per page).
+    $pendingCount = $me->isCouncil() ? \App\Models\ViolationReport::pending()->count() : 0;
 @endphp
 <div class="d-flex">
 
@@ -38,8 +38,8 @@
                 <i class="bi bi-speedometer2"></i> Dashboard
             </a>
 
-            @if ($me->isAdmin())
-                {{-- Admin: reports first, because that is where decisions are waiting --}}
+            @if ($me->isCouncil())
+                {{-- Student Council: reports first, because that is where decisions are waiting --}}
                 @if (Route::has('reports.index'))
                     <a class="nav-link {{ request()->routeIs('reports.index', 'reports.show') ? 'active' : '' }}" href="{{ route('reports.index') }}">
                         <i class="bi bi-journal-text"></i> All Reports
@@ -52,6 +52,12 @@
                 @if (Route::has('students.index'))
                     <a class="nav-link {{ request()->routeIs('students.*') ? 'active' : '' }}" href="{{ route('students.index') }}">
                         <i class="bi bi-people"></i> Students
+                    </a>
+                @endif
+
+                @if (Route::has('reports.create'))
+                    <a class="nav-link {{ request()->routeIs('reports.create') ? 'active' : '' }}" href="{{ route('reports.create') }}">
+                        <i class="bi bi-plus-circle"></i> New Report
                     </a>
                 @endif
 
@@ -70,7 +76,7 @@
 
                 @if (Route::has('users.index'))
                     <a class="nav-link {{ request()->routeIs('users.index') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                        <i class="bi bi-person-badge"></i> Manage Officers
+                        <i class="bi bi-person-badge"></i> Manage Accounts
                     </a>
                 @endif
             @else
@@ -126,7 +132,7 @@
                     @endif
                     <span class="d-none d-sm-inline text-start lh-sm">
                         <span class="d-block small fw-semibold">{{ $me->name }}</span>
-                        <span class="d-block text-muted" style="font-size:.72rem">{{ $me->isAdmin() ? 'Admin' : 'Officer' }}</span>
+                        <span class="d-block text-muted" style="font-size:.72rem">{{ $me->roleLabel() }}</span>
                     </span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">

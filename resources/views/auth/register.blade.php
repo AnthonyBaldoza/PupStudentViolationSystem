@@ -26,7 +26,7 @@
 
         <div class="auth-aside-body">
             <h1 class="auth-headline">Student Violation Reports</h1>
-            <p class="auth-lede">Set up your account to start recording and reviewing reports.</p>
+            <p class="auth-lede">Set up your account to start filing and reviewing reports.</p>
         </div>
 
         <div class="auth-aside-foot">
@@ -50,26 +50,26 @@
 
                     <div class="auth-roles">
                         <div class="auth-role">
-                            <input type="radio" name="role" id="role_officer" value="officer"
-                                   {{ old('role', 'officer') === 'officer' ? 'checked' : '' }}>
-                            <label for="role_officer">
+                            <input type="radio" name="role" id="role_council" value="council"
+                                   {{ old('role', 'council') === 'council' ? 'checked' : '' }}>
+                            <label for="role_council">
                                 <span class="auth-role-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
                                 <span>
-                                    <span class="auth-role-name">Student Council Officer</span>
-                                    <span class="auth-role-note">File violation reports</span>
+                                    <span class="auth-role-name">Student Council</span>
+                                    <span class="auth-role-note">File and review reports, manage the system</span>
                                 </span>
                             </label>
                         </div>
 
-                        @if ($adminEnabled)
+                        @if ($instructorEnabled)
                             <div class="auth-role">
-                                <input type="radio" name="role" id="role_admin" value="admin"
-                                       {{ old('role') === 'admin' ? 'checked' : '' }}>
-                                <label for="role_admin">
+                                <input type="radio" name="role" id="role_instructor" value="instructor"
+                                       {{ old('role') === 'instructor' ? 'checked' : '' }}>
+                                <label for="role_instructor">
                                     <span class="auth-role-icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span>
                                     <span>
-                                        <span class="auth-role-name">Admin (Teacher / Adviser)</span>
-                                        <span class="auth-role-note">Review reports and manage the system</span>
+                                        <span class="auth-role-name">Instructor</span>
+                                        <span class="auth-role-note">File reports (approved automatically)</span>
                                     </span>
                                 </label>
                             </div>

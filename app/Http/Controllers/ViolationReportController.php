@@ -20,7 +20,7 @@ use Throwable;
 
 class ViolationReportController extends Controller
 {
-    /** Admin sees all reports; an officer sees only their own. */
+    /** Student Council sees all reports; an Instructor sees only their own. */
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -31,7 +31,7 @@ class ViolationReportController extends Controller
         }
 
         $scope = fn () => ViolationReport::query()
-            ->when($user->isOfficer(), fn ($q) => $q->where('reported_by', $user->id));
+            ->when($user->isInstructor(), fn ($q) => $q->where('reported_by', $user->id));
 
         // Numbers shown on the status tabs.
         $counts = $scope()
@@ -88,8 +88,11 @@ class ViolationReportController extends Controller
         $storedEvidence = [];
         $reports = [];
 
+        // Reports from an Instructor need no approval: they are official straight away.
+        $autoApprove = $request->user()->isInstructor();
+
         try {
-            DB::transaction(function () use ($request, $data, $studentIds, $incidentGroup, $uploadedFiles, &$storedEvidence, &$reports) {
+            DB::transaction(function () use ($request, $data, $studentIds, $incidentGroup, $uploadedFiles, $autoApprove, &$storedEvidence, &$reports) {
                 $firstCopies = []; // evidence stored for the first report, copied for the others
 
                 foreach ($studentIds as $studentId) {
@@ -99,6 +102,17 @@ class ViolationReportController extends Controller
                         'reported_by' => $request->user()->id,
                         'incident_group' => $incidentGroup,
                     ]);
+
+                    if ($autoApprove) {
+                        // status / review fields are not mass-assignable, so they are set explicitly here.
+                        $report->forceFill([
+                            'status' => ViolationReport::STATUS_APPROVED,
+                            'reviewed_by' => null, // nobody reviewed it: shown as "Approved automatically"
+                            'reviewed_at' => now(),
+                            'review_remarks' => 'Filed by an Instructor, approved automatically.',
+                        ])->save();
+                    }
+
                     $reports[] = $report;
 
                     foreach ($uploadedFiles as $index => $file) {
@@ -128,15 +142,21 @@ class ViolationReportController extends Controller
             throw $e;
         }
 
+        $after = $autoApprove
+            ? 'It is approved and counts as an official violation.'
+            : 'It is now pending review by another Student Council member.';
+
         if (count($reports) === 1) {
             return redirect()
                 ->route('reports.show', $reports[0])
-                ->with('success', 'Violation report submitted. It is now pending review.');
+                ->with('success', 'Violation report submitted. ' . $after);
         }
 
         return redirect()
             ->route('reports.index')
-            ->with('success', count($reports) . ' reports were created, one for each student. They are now pending review.');
+            ->with('success', count($reports) . ' reports were created, one for each student. ' . ($autoApprove
+                ? 'They are approved and count as official violations.'
+                : 'They are now pending review by another Student Council member.'));
     }
 
     public function show(ViolationReport $report): View
@@ -217,7 +237,7 @@ class ViolationReportController extends Controller
             ->with('success', 'Pending report updated successfully.');
     }
 
-    /** Protected evidence file: only the report's officer or an admin can open it. */
+    /** Protected evidence file: only the person who filed it or Student Council can open it. */
     public function evidence(ViolationReport $report, ?ViolationReportEvidence $evidence = null): StreamedResponse
     {
         Gate::authorize('view', $report);

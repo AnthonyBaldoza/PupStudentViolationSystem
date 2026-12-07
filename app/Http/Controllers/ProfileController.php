@@ -21,19 +21,19 @@ class ProfileController extends Controller
         $user = $request->user();
 
         // Real numbers from the database, different for each role.
-        if ($user->isOfficer()) {
+        if ($user->isInstructor()) {
             $byStatus = $user->submittedReports()
                 ->selectRaw('status, count(*) as total')
                 ->groupBy('status')
                 ->pluck('total', 'status');
 
+            // Instructor reports are approved automatically, so only these two numbers matter.
             $stats = [
                 ['Submitted', $byStatus->sum()],
                 ['Approved', $byStatus->get(ViolationReport::STATUS_APPROVED, 0)],
-                ['Pending', $byStatus->get(ViolationReport::STATUS_PENDING, 0)],
-                ['Rejected', $byStatus->get(ViolationReport::STATUS_REJECTED, 0)],
             ];
         } else {
+            // Student Council: what they reviewed (their own reports are counted separately).
             $byStatus = $user->reviewedReports()
                 ->selectRaw('status, count(*) as total')
                 ->groupBy('status')
@@ -61,9 +61,11 @@ class ProfileController extends Controller
         // set with forceFill, and only the fields that belong to this user's role.
         $user->forceFill($request->safe()->only(['contact_number', 'position']));
 
-        if ($user->isOfficer()) {
+        if ($user->isCouncil()) {
+            // Student Council members are students.
             $user->forceFill($request->safe()->only(['student_number', 'course', 'year_level', 'section']));
         } else {
+            // Instructors: department and the courses / year levels they handle.
             $user->forceFill([
                 'department' => $request->validated('department'),
                 // Unchecked boxes are simply absent from the request, so default to none.
@@ -129,7 +131,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Profile picture. A person can open their own; an admin can open anyone's.
+     * Profile picture. A person can open their own; Student Council can open anyone's.
      * The URL carries a version (?v=) that changes with the user's last update,
      * so it is safe for the browser to keep it for a day.
      */
@@ -137,7 +139,7 @@ class ProfileController extends Controller
     {
         $viewer = $request->user();
 
-        abort_unless($viewer->isAdmin() || (int) $viewer->id === (int) $user->id, 403);
+        abort_unless($viewer->isCouncil() || (int) $viewer->id === (int) $user->id, 403);
 
         /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('local');

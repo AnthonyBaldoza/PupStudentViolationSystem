@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', auth()->user()->isAdmin() ? 'All Reports' : 'My Reports')
+@section('title', auth()->user()->isCouncil() ? 'All Reports' : 'My Reports')
 
 @section('content')
     @php
-        $isAdmin = auth()->user()->isAdmin();
+        $isCouncil = auth()->user()->isCouncil();
         $tabs = [
             ''         => ['All',      $counts->sum()],
             'pending'  => ['Pending',  $counts->get('pending', 0)],
@@ -26,11 +26,9 @@
             @endforeach
         </ul>
 
-        @if (! $isAdmin)
-            <a href="{{ route('reports.create') }}" class="btn btn-navy text-nowrap">
-                <i class="bi bi-plus-lg me-1"></i> New Report
-            </a>
-        @endif
+        <a href="{{ route('reports.create') }}" class="btn btn-navy text-nowrap">
+            <i class="bi bi-plus-lg me-1"></i> New Report
+        </a>
     </div>
 
     <div class="card">
@@ -42,7 +40,7 @@
                         <th>Student</th>
                         <th>Category</th>
                         <th>Incident Date</th>
-                        @if ($isAdmin)
+                        @if ($isCouncil)
                             <th>Reported By</th>
                         @endif
                         <th>Status</th>
@@ -57,14 +55,14 @@
                                 <a href="{{ route('students.show', $report->student) }}" class="fw-semibold text-decoration-none">{{ $report->student->full_name }}</a>
                                 <div class="small text-muted">{{ $report->student->student_number }}</div>
                             </td>
-                            <td>{{ $report->category->name }}</td>
+                            <td>{{ $report->category_label }}</td>
                             <td>{{ $report->incident_at->format('M d, Y h:i A') }}</td>
-                            @if ($isAdmin)
+                            @if ($isCouncil)
                                 <td>{{ $report->reporter->name }}</td>
                             @endif
                             <td><x-status-badge :status="$report->status" /></td>
                             <td class="text-end text-nowrap">
-                                @if ($report->isPending() && ! $isAdmin && $report->reported_by === auth()->id())
+                                @if ($report->isPending() && $report->reported_by === auth()->id())
                                     <a href="{{ route('reports.edit', $report) }}" class="btn btn-sm btn-outline-secondary me-1">
                                         <i class="bi bi-pencil"></i> Edit
                                     </a>
@@ -76,10 +74,10 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $isAdmin ? 7 : 6 }}" class="text-center text-muted py-5">
+                            <td colspan="{{ $isCouncil ? 7 : 6 }}" class="text-center text-muted py-5">
                                 @if ($status)
                                     No {{ $status }} reports.
-                                @elseif ($isAdmin)
+                                @elseif ($isCouncil)
                                     No reports have been submitted yet.
                                 @else
                                     You haven't submitted any reports yet.

@@ -30,7 +30,7 @@
         </div>
 
         <div class="auth-aside-foot">
-            For Student Council officers and advisers.
+            For Student Council members and instructors.
             <span class="auth-trademark">The PUP Logo is a trademark of the Polytechnic University of the Philippines.</span>
         </div>
 
@@ -39,7 +39,7 @@
     <main class="auth-main">
         <div class="auth-panel">
             <h2 class="auth-title">Log in</h2>
-            <p class="auth-sub">Use your Student Council account.</p>
+            <p class="auth-sub">Use your Student Council or Instructor account.</p>
 
             @if (session('status'))
                 <div class="auth-alert" role="status">{{ session('status') }}</div>
@@ -84,7 +84,7 @@
                 <button type="submit" class="auth-btn">Log in</button>
             </form>
 
-            @if (config('registration.code'))
+            @if (config('registration.council_code'))
                 <p class="auth-switch">
                     No account yet? <a href="{{ route('register') }}">Create one</a>
                 </p>

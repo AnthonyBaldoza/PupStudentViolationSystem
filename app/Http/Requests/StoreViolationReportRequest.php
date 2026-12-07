@@ -10,7 +10,7 @@ class StoreViolationReportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->isOfficer() ?? false;
+        return $this->user()?->can('create', \App\Models\ViolationReport::class) ?? false;
     }
 
     /** @return array<string, mixed> */
