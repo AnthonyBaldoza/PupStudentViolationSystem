@@ -684,3 +684,16 @@ img.auth-watermark { display: none !important; }
     .auth-aside { position: static; height: auto; }
     .auth-main { min-height: 0; }
 }
+
+/* ===== PUP branding campus ===== */
+.auth-aside {
+    background-color: var(--pup-maroon) !important;
+    background-image:
+        linear-gradient(180deg, rgba(100, 9, 14, .55) 0%, rgba(100, 9, 14, .68) 50%, rgba(62, 5, 9, .92) 100%),
+        url('../images/campus.jpg') !important;
+    background-size: cover !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+}
+.auth-headline, .auth-lede, .auth-brand-text { text-shadow: 0 1px 14px rgba(0, 0, 0, .35); }
+.auth-aside-foot { border-top-color: rgba(255, 255, 255, .35); }
